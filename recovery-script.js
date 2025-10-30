@@ -19,7 +19,8 @@ async function checkForRemainingData() {
         key.includes("recent") ||
         key.includes("background") ||
         key.includes("grain") ||
-        key.includes("blur")
+        key.includes("blur") ||
+        key.includes("favorite")
       ) {
         yatmData[key] = allData[key];
       }

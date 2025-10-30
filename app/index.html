@@ -340,6 +340,44 @@
       </button>
     </div>
 
+    <!-- Custom Popup Modal -->
+    <div id="customPopup" class="custom-popup">
+      <div class="popup-backdrop"></div>
+      <div class="popup-content">
+        <div class="popup-header">
+          <div class="popup-icon">
+            <i id="popupIcon" class="ri-question-line"></i>
+          </div>
+          <h3 id="popupTitle">Enter Name</h3>
+          <button id="closePopupBtn" class="close-popup-btn">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+        <div class="popup-body">
+          <div class="popup-input-group">
+            <label id="popupLabel" for="popupInput">Name:</label>
+            <input
+              type="text"
+              id="popupInput"
+              class="popup-input"
+              placeholder="Enter name..."
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <div class="popup-footer">
+          <button id="popupCancelBtn" class="popup-btn popup-cancel">
+            <i class="ri-close-line"></i>
+            <span>Cancel</span>
+          </button>
+          <button id="popupConfirmBtn" class="popup-btn popup-confirm">
+            <i class="ri-check-line"></i>
+            <span>Confirm</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script src="app.js"></script>
   </body>
 </html>

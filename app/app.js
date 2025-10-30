@@ -5,16 +5,160 @@ let currentBackground = "gradient.jpg";
 let selectedTabIndex = -1;
 let recentTabs = []; // Track last 10 tabs visited across all workspaces
 
+// Logo cache to avoid repeated requests
+const logoCache = new Map();
+
+// Function to clear logo cache (useful for debugging or memory management)
+function clearLogoCache() {
+  logoCache.clear();
+}
+
+// Custom Popup System
+class CustomPopup {
+  constructor() {
+    this.popup = document.getElementById('customPopup');
+    this.title = document.getElementById('popupTitle');
+    this.icon = document.getElementById('popupIcon');
+    this.label = document.getElementById('popupLabel');
+    this.input = document.getElementById('popupInput');
+    this.cancelBtn = document.getElementById('popupCancelBtn');
+    this.confirmBtn = document.getElementById('popupConfirmBtn');
+    this.closeBtn = document.getElementById('closePopupBtn');
+    this.backdrop = document.querySelector('.popup-backdrop');
+
+    this.resolve = null;
+    this.reject = null;
+
+    this.setupEventListeners();
+  }
+
+  setupEventListeners() {
+    this.cancelBtn.addEventListener('click', () => this.hide(null));
+    this.closeBtn.addEventListener('click', () => this.hide(null));
+    this.backdrop.addEventListener('click', (e) => {
+      if (e.target === this.backdrop) this.hide(null);
+    });
+    this.confirmBtn.addEventListener('click', () => this.confirm());
+
+    this.input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.confirm();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        this.hide(null);
+      }
+    });
+  }
+
+  show(options = {}) {
+    return new Promise((resolve, reject) => {
+      this.resolve = resolve;
+      this.reject = reject;
+
+      // Set popup content
+      this.title.textContent = options.title || 'Enter Name';
+      this.icon.className = `ri-${options.icon || 'question-line'}`;
+      this.label.textContent = options.label || 'Name:';
+      this.input.placeholder = options.placeholder || 'Enter name...';
+      this.input.value = options.defaultValue || '';
+
+      // Hide input for confirmation dialogs and switch to confirm-mode styling
+      if (options.type === 'confirm') {
+        this.input.style.display = 'none';
+        this.label.style.display = 'none';
+        this.input.value = 'CONFIRMED'; // Set a value to allow confirmation
+        this.popup.classList.add('confirm-mode');
+        // Button labels
+        const confirmSpan = this.confirmBtn.querySelector('span');
+        if (confirmSpan) confirmSpan.textContent = 'Delete';
+        const cancelSpan = this.cancelBtn.querySelector('span');
+        if (cancelSpan) cancelSpan.textContent = 'Cancel';
+      } else {
+        this.input.style.display = 'block';
+        this.label.style.display = 'block';
+        this.popup.classList.remove('confirm-mode');
+        const confirmSpan = this.confirmBtn.querySelector('span');
+        if (confirmSpan) confirmSpan.textContent = 'Confirm';
+        const cancelSpan = this.cancelBtn.querySelector('span');
+        if (cancelSpan) cancelSpan.textContent = 'Cancel';
+      }
+
+      // Show popup
+      this.popup.classList.add('active');
+      if (options.type !== 'confirm') {
+        this.input.focus();
+        this.input.select();
+      }
+    });
+  }
+
+  hide(result) {
+    this.popup.classList.remove('active');
+    this.input.value = '';
+
+    if (this.resolve) {
+      this.resolve(result);
+      this.resolve = null;
+      this.reject = null;
+    }
+  }
+
+  confirm() {
+    const value = this.input.value.trim();
+    if (value) {
+      this.hide(value);
+    }
+  }
+}
+
+// Initialize custom popup
+const customPopup = new CustomPopup();
+
+// Helper function to show custom popup (replaces prompt)
+function showCustomPrompt(title, defaultValue = '', options = {}) {
+  return customPopup.show({
+    title,
+    defaultValue,
+    icon: options.icon || 'question-line',
+    label: options.label || 'Name:',
+    placeholder: options.placeholder || 'Enter name...'
+  });
+}
+
+// Helper function to show custom confirmation dialog (replaces confirm)
+async function showCustomConfirm(message, options = {}) {
+  const result = await customPopup.show({
+    title: message,
+    icon: options.icon || 'error-warning-line',
+    type: 'confirm'
+  });
+  return result === 'CONFIRMED';
+}
+
 // Drag and drop state
 let dragState = {
   isDragging: false,
   draggedElement: null,
   draggedData: null,
-  dragType: null, // 'tab' or 'resource'
+  dragType: null, // 'tab', 'resource', or 'workspace'
   sourceIndex: -1,
   sourceCategory: null,
+  sourceWorkspaceId: null, // ID of dragged workspace
+  sourceFolderId: null, // ID of source folder (null if in general)
   floatingCopy: null,
   mouseOffset: { x: 0, y: 0 },
+  // Drag candidate (to distinguish click vs drag)
+  isDragCandidate: false,
+  candidateElement: null,
+  candidateType: null, // 'tab', 'resource', or 'workspace'
+  candidateData: null,
+  candidateSourceIndex: -1,
+  candidateSourceCategory: null,
+  candidateWorkspaceId: null,
+  candidateFolderId: null,
+  startX: 0,
+  startY: 0,
 };
 let keybinds = {
   // Workspace Management
@@ -204,12 +348,12 @@ function importData() {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = ".json";
-  input.onchange = (e) => {
+  input.onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const importedData = JSON.parse(e.target.result);
 
@@ -220,7 +364,10 @@ function importData() {
         }
 
         // Ask for confirmation
-        if (confirm("This will replace all current data. Are you sure?")) {
+        const confirmed = await showCustomConfirm("This will replace all current data. Are you sure?", {
+          icon: 'error-warning-line'
+        });
+        if (confirmed) {
           workspaces = importedData.workspaces || {};
           folders = importedData.folders || {};
           recentTabs = importedData.recentTabs || [];
@@ -400,16 +547,25 @@ function renderWorkspaceList() {
   list.innerHTML = "";
 
   // First, render workspaces not in folders (General)
-  for (const id in workspaces) {
+  const generalWorkspaces = Object.keys(workspaces).filter(id => {
+    return workspaces[id].folderId === null;
+  }).sort((a, b) => {
+    // Sort by workspace ID (timestamp-based, so older first)
+    return a.localeCompare(b);
+  });
+
+  for (const id of generalWorkspaces) {
     const ws = workspaces[id];
-    if (ws.folderId === null) {
-      const li = createWorkspaceItem(id, ws);
-      list.appendChild(li);
-    }
+    const li = createWorkspaceItem(id, ws);
+    list.appendChild(li);
   }
 
   // Then, render folders with their workspaces
-  for (const folderId in folders) {
+  const sortedFolders = Object.keys(folders).sort((a, b) => {
+    return a.localeCompare(b);
+  });
+
+  for (const folderId of sortedFolders) {
     const folder = folders[folderId];
     const folderDiv = createFolderItem(folderId, folder);
     list.appendChild(folderDiv);
@@ -418,12 +574,14 @@ function renderWorkspaceList() {
 
 function createWorkspaceItem(id, ws) {
   const li = document.createElement("li");
+  li.setAttribute("data-workspace-id", id);
+  li.setAttribute("data-folder-id", ws.folderId || "");
 
   const workspaceName = document.createElement("span");
   const iconClass = id === currentId ? "ri-window-2-fill" : "ri-window-2-line";
   workspaceName.innerHTML = `<i class="${iconClass}" style="margin-right: 8px;"></i>${ws.name}`;
 
-  // Make the entire li clickable
+  // Make the entire li clickable (but allow drag)
   li.onclick = (e) => {
     // Don't trigger if clicking on buttons
     if (!e.target.closest("button")) {
@@ -434,12 +592,12 @@ function createWorkspaceItem(id, ws) {
   // Create settings button for workspace
   const settingsBtn = createIconButton("more-2-line", () => {
     const menuItems = [
-      { name: "Move to Folder", icon: "folder-2-line", action: "move" },
       { name: "Rename", icon: "edit-fill", action: "rename" },
+      { name: "Move to Folder", icon: "folder-2-line", action: "move" },
       { name: "Delete", icon: "delete-bin-5-fill", action: "delete" },
     ];
 
-    showSettingsPopup(settingsBtn, menuItems, (action) => {
+    showSettingsPopup(settingsBtn, menuItems, async (action) => {
       switch (action) {
         case "move":
           showFolderPopup(settingsBtn, id, (folderId) => {
@@ -452,7 +610,11 @@ function createWorkspaceItem(id, ws) {
           });
           break;
         case "rename":
-          const newName = prompt("Rename Workspace", ws.name);
+          const newName = await showCustomPrompt("Rename Workspace", ws.name, {
+            icon: 'edit-line',
+            label: 'Workspace Name:',
+            placeholder: 'Enter workspace name...'
+          });
           if (newName) {
             ws.name = newName;
             saveData();
@@ -484,6 +646,7 @@ function createWorkspaceItem(id, ws) {
 function createFolderItem(folderId, folder) {
   const folderDiv = document.createElement("div");
   folderDiv.className = "folder-container";
+  folderDiv.setAttribute("data-folder-id", folderId);
 
   // Folder header
   const folderHeader = document.createElement("div");
@@ -513,13 +676,13 @@ function createFolderItem(folderId, folder) {
       { name: "Delete", icon: "delete-bin-5-fill", action: "delete" },
     ];
 
-    showSettingsPopup(settingsBtn, menuItems, (action) => {
+    showSettingsPopup(settingsBtn, menuItems, async (action) => {
       switch (action) {
         case "rename":
           renameFolder(folderId);
           break;
         case "delete":
-          deleteFolder(folderId);
+          await deleteFolder(folderId);
           break;
       }
     });
@@ -527,18 +690,31 @@ function createFolderItem(folderId, folder) {
 
   folderHeader.append(folderToggle, folderName, settingsBtn);
 
+  // Check if folder contains current workspace
+  const workspacesInFolder = Object.keys(workspaces).filter(id => {
+    return workspaces[id].folderId === folderId;
+  });
+  const containsCurrentWorkspace = workspacesInFolder.includes(currentId);
+
+  if (containsCurrentWorkspace) {
+    folderHeader.classList.add("folder-active");
+  }
+
   // Folder content (workspaces)
   const folderContent = document.createElement("div");
   folderContent.className = "folder-content";
   folderContent.style.display = folder.collapsed ? "none" : "block";
 
-  // Add workspaces in this folder
-  for (const id in workspaces) {
+  // Add workspaces in this folder, sorted by ID (creation time)
+  const sortedWorkspaces = workspacesInFolder.sort((a, b) => {
+    // Sort by workspace ID (timestamp-based, so older first)
+    return a.localeCompare(b);
+  });
+
+  for (const id of sortedWorkspaces) {
     const ws = workspaces[id];
-    if (ws.folderId === folderId) {
-      const li = createWorkspaceItem(id, ws);
-      folderContent.appendChild(li);
-    }
+    const li = createWorkspaceItem(id, ws);
+    folderContent.appendChild(li);
   }
 
   folderDiv.append(folderHeader, folderContent);
@@ -1036,10 +1212,17 @@ function renderWorkspaceTabs() {
       link.href = "#";
       link.textContent = tab.title || tab.url;
 
-      // Make the entire li clickable
+      // Prevent default anchor behavior to avoid double clicks
+      link.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openOrActivateTab(tab.url);
+      };
+
+      // Make the entire li clickable (but don't duplicate the click handler)
       li.onclick = (e) => {
-        // Don't trigger if clicking on buttons
-        if (!e.target.closest("button")) {
+        // Don't trigger if clicking on buttons or the anchor
+        if (!e.target.closest("button") && !e.target.closest("a")) {
           openOrActivateTab(tab.url);
         }
       };
@@ -1055,14 +1238,30 @@ function renderWorkspaceTabs() {
         const menuItems = [
           { name: "Rename", icon: "edit-fill", action: "rename" },
           { name: "Save to resource", icon: "bookmark-fill", action: "save" },
+          { name: "Delete", icon: "delete-bin-5-fill", action: "delete" },
         ];
 
-        showSettingsPopup(settingsBtn, menuItems, (action) => {
+        showSettingsPopup(settingsBtn, menuItems, async (action) => {
           switch (action) {
             case "rename":
-              const newName = prompt("Rename Tab", tab.title || tab.url);
+              const newName = await showCustomPrompt("Rename Tab", tab.title || tab.url, {
+                icon: 'edit-line',
+                label: 'Tab Name:',
+                placeholder: 'Enter tab name...'
+              });
               if (newName) {
                 tab.title = newName;
+                saveData();
+                renderWorkspaceTabs();
+              }
+              break;
+            case "delete":
+              const confirmed = await showCustomConfirm(`Delete tab "${tab.title || tab.url}"?`, {
+                icon: 'delete-bin-line'
+              });
+              if (confirmed) {
+                closeTabByUrl(tab.url);
+                ws.tabs.splice(index, 1);
                 saveData();
                 renderWorkspaceTabs();
               }
@@ -1152,8 +1351,12 @@ function renderWorkspaceTabs() {
         }
       );
 
-      const renameCategoryBtn = createIconButton("edit-fill", () => {
-        const newName = prompt("Rename Category", categoryName);
+      const renameCategoryBtn = createIconButton("edit-fill", async () => {
+        const newName = await showCustomPrompt("Rename Category", categoryName, {
+          icon: 'edit-line',
+          label: 'Category Name:',
+          placeholder: 'Enter category name...'
+        });
         if (newName && newName !== categoryName) {
           ws.resourceCategories[newName] = ws.resourceCategories[categoryName];
           ws.categoryStates[newName] = ws.categoryStates[categoryName] || false;
@@ -1164,10 +1367,11 @@ function renderWorkspaceTabs() {
         }
       });
 
-      const deleteCategoryBtn = createIconButton("delete-bin-5-fill", () => {
-        if (
-          confirm(`Delete category "${categoryName}" and all its resources?`)
-        ) {
+      const deleteCategoryBtn = createIconButton("delete-bin-5-fill", async () => {
+        const confirmed = await showCustomConfirm(`Delete category "${categoryName}" and all its resources?`, {
+          icon: 'delete-bin-line'
+        });
+        if (confirmed) {
           delete ws.resourceCategories[categoryName];
           delete ws.categoryStates[categoryName];
           saveData();
@@ -1201,17 +1405,24 @@ function renderWorkspaceTabs() {
         a.href = "#";
         a.textContent = link.title || link.url;
 
+        // Prevent default anchor behavior to avoid double clicks
+        a.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openResourceTab(link.url);
+        };
+
         chrome.tabs.query({}, (tabs) => {
           if (tabs.find((t) => t.url === link.url)) {
             li.classList.add("resource-opened");
           }
         });
 
-        // Make the entire li clickable
+        // Make the entire li clickable (but don't duplicate the click handler)
         li.onclick = (e) => {
-          // Don't trigger if clicking on buttons
-          if (!e.target.closest("button")) {
-            openOrActivateTab(link.url);
+          // Don't trigger if clicking on buttons or the anchor
+          if (!e.target.closest("button") && !e.target.closest("a")) {
+            openResourceTab(link.url);
           }
         };
 
@@ -1222,13 +1433,14 @@ function renderWorkspaceTabs() {
             { name: "Delete", icon: "delete-bin-5-fill", action: "delete" },
           ];
 
-          showSettingsPopup(settingsBtn, menuItems, (action) => {
+          showSettingsPopup(settingsBtn, menuItems, async (action) => {
             switch (action) {
               case "rename":
-                const newName = prompt(
-                  "Rename Resource",
-                  link.title || link.url
-                );
+                const newName = await showCustomPrompt("Rename Resource", link.title || link.url, {
+                  icon: 'edit-line',
+                  label: 'Resource Name:',
+                  placeholder: 'Enter resource name...'
+                });
                 if (newName) {
                   link.title = newName;
                   saveData();
@@ -1273,23 +1485,67 @@ function renderWorkspaceTabs() {
 }
 
 function openOrActivateTab(url) {
+  // Prevent multiple calls for the same URL in quick succession
+  if (openOrActivateTab.processing && openOrActivateTab.processing.has(url)) {
+    return;
+  }
+
+  if (!openOrActivateTab.processing) {
+    openOrActivateTab.processing = new Set();
+  }
+
+  openOrActivateTab.processing.add(url);
+
   chrome.tabs.query({}, (tabs) => {
     const match = tabs.find((t) => t.url === url);
     if (match) {
       chrome.tabs.update(match.id, { active: true });
       // Track this tab visit
       addToRecentTabs(match, currentId);
+      // Clear processing flag
+      openOrActivateTab.processing.delete(url);
     } else {
-      chrome.tabs.create({ url, active: false });
-      // For new tabs, we'll track them when they're created
-      // We'll need to get the tab info after creation
-      setTimeout(() => {
-        chrome.tabs.query({ url }, (newTabs) => {
-          if (newTabs.length > 0) {
-            addToRecentTabs(newTabs[0], currentId);
-          }
-        });
-      }, 100);
+      chrome.tabs.create({ url, active: true }, (newTab) => {
+        // Track the new tab immediately after creation
+        if (newTab) {
+          addToRecentTabs(newTab, currentId);
+        }
+        // Clear processing flag
+        openOrActivateTab.processing.delete(url);
+      });
+    }
+  });
+}
+
+function openResourceTab(url) {
+  // Prevent multiple calls for the same URL in quick succession
+  if (openResourceTab.processing && openResourceTab.processing.has(url)) {
+    return;
+  }
+
+  if (!openResourceTab.processing) {
+    openResourceTab.processing = new Set();
+  }
+
+  openResourceTab.processing.add(url);
+
+  chrome.tabs.query({}, (tabs) => {
+    const match = tabs.find((t) => t.url === url);
+    if (match) {
+      // Tab exists, just track the visit but don't focus it
+      addToRecentTabs(match, currentId);
+      // Clear processing flag
+      openResourceTab.processing.delete(url);
+    } else {
+      // Create new tab without focusing it
+      chrome.tabs.create({ url, active: false }, (newTab) => {
+        // Track the new tab immediately after creation
+        if (newTab) {
+          addToRecentTabs(newTab, currentId);
+        }
+        // Clear processing flag
+        openResourceTab.processing.delete(url);
+      });
     }
   });
 }
@@ -1302,17 +1558,77 @@ function closeTabByUrl(url) {
 }
 
 function createFavicon(url) {
-  const img = document.createElement("img");
   const domain = url.startsWith("http") ? new URL(url).hostname : "example.com";
 
-  // Try multiple favicon sources for better reliability
-  const faviconSources = [
-    `https://icons.duckduckgo.com/ip3/${domain}.ico`,
-    `https://${domain}/favicon.ico`,
-    `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
+  // Clean domain for better logo matching
+  const cleanDomain = domain.replace(/^www\./, '');
+
+  // Check cache first
+  if (logoCache.has(cleanDomain)) {
+    const cachedLogo = logoCache.get(cleanDomain);
+    if (cachedLogo.type === 'img') {
+      const img = document.createElement("img");
+      img.src = cachedLogo.src;
+      img.style.width = "20px";
+      img.style.height = "20px";
+      img.style.borderRadius = "4px";
+      img.style.objectFit = "contain";
+      return img;
+    } else {
+      const icon = document.createElement("i");
+      icon.className = cachedLogo.className;
+      icon.style.fontSize = "20px";
+      icon.style.color = cachedLogo.color;
+      icon.style.minWidth = "20px";
+      icon.style.textAlign = "center";
+      icon.style.filter = cachedLogo.filter;
+      return icon;
+    }
+  }
+
+  const img = document.createElement("img");
+
+  // High-resolution logo sources (prioritized by quality)
+  const logoSources = [
+    // High-res logo APIs (best quality first)
+    `https://logo.clearbit.com/${cleanDomain}?size=128`,
+    `https://logo.clearbit.com/${cleanDomain}?size=64`,
+    `https://icons.duckduckgo.com/ip3/${cleanDomain}.ico`,
+    `https://www.google.com/s2/favicons?domain=${cleanDomain}&sz=128`,
+    `https://www.google.com/s2/favicons?domain=${cleanDomain}&sz=64`,
+    `https://www.google.com/s2/favicons?domain=${cleanDomain}&sz=32`,
+    // Apple touch icons (high quality)
+    `https://${cleanDomain}/apple-touch-icon-512x512.png`,
+    `https://${cleanDomain}/apple-touch-icon-384x384.png`,
+    `https://${cleanDomain}/apple-touch-icon-256x256.png`,
+    `https://${cleanDomain}/apple-touch-icon-192x192.png`,
+    `https://${cleanDomain}/apple-touch-icon-180x180.png`,
+    `https://${cleanDomain}/apple-touch-icon-152x152.png`,
+    `https://${cleanDomain}/apple-touch-icon-120x120.png`,
+    `https://${cleanDomain}/apple-touch-icon-76x76.png`,
+    `https://${cleanDomain}/apple-touch-icon-60x60.png`,
+    `https://${cleanDomain}/apple-touch-icon.png`,
+    // Android chrome icons
+    `https://${cleanDomain}/android-chrome-512x512.png`,
+    `https://${cleanDomain}/android-chrome-384x384.png`,
+    `https://${cleanDomain}/android-chrome-256x256.png`,
+    `https://${cleanDomain}/android-chrome-192x192.png`,
+    // Standard favicons
+    `https://${cleanDomain}/favicon-32x32.png`,
+    `https://${cleanDomain}/favicon-16x16.png`,
+    `https://${cleanDomain}/favicon.ico`,
+    // Fallback to www subdomain
+    `https://www.${cleanDomain}/apple-touch-icon-512x512.png`,
+    `https://www.${cleanDomain}/apple-touch-icon-192x192.png`,
+    `https://www.${cleanDomain}/apple-touch-icon.png`,
+    `https://www.${cleanDomain}/android-chrome-192x192.png`,
+    `https://www.${cleanDomain}/favicon-32x32.png`,
+    `https://www.${cleanDomain}/favicon.ico`,
   ];
 
   let currentSourceIndex = 0;
+  let bestLogoFound = false;
+  let loadingTimeout = null;
 
   const createFallbackIcon = () => {
     const fallbackIcon = document.createElement("i");
@@ -1323,28 +1639,37 @@ function createFavicon(url) {
     fallbackIcon.style.textAlign = "center";
     fallbackIcon.style.filter = "drop-shadow(0 0 4px rgba(102, 126, 234, 0.3))";
 
+    // Cache the fallback icon
+    logoCache.set(cleanDomain, {
+      type: 'icon',
+      className: fallbackIcon.className,
+      color: fallbackIcon.style.color,
+      filter: fallbackIcon.style.filter
+    });
+
     // Replace the img with the fallback icon
     if (img.parentNode) {
       img.parentNode.replaceChild(fallbackIcon, img);
     }
   };
 
-  const isDefaultGoogleFavicon = (imageElement) => {
+  const isLowQualityLogo = (imageElement) => {
     // Create a canvas to analyze the image
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
-    canvas.width = 32;
-    canvas.height = 32;
+    canvas.width = 64;
+    canvas.height = 64;
 
     try {
-      ctx.drawImage(imageElement, 0, 0, 32, 32);
-      const imageData = ctx.getImageData(0, 0, 32, 32);
+      ctx.drawImage(imageElement, 0, 0, 64, 64);
+      const imageData = ctx.getImageData(0, 0, 64, 64);
       const data = imageData.data;
 
-      // Check if the image is mostly the default Google favicon colors
-      // The default Google favicon is typically a simple globe with specific colors
-      let bluePixels = 0;
+      // Check if the image is too small or low quality
+      let coloredPixels = 0;
       let totalPixels = 0;
+      let edgePixels = 0;
+      let uniqueColors = new Set();
 
       for (let i = 0; i < data.length; i += 4) {
         const r = data[i];
@@ -1353,26 +1678,51 @@ function createFavicon(url) {
         const a = data[i + 3];
 
         if (a > 0) {
-          // Only count non-transparent pixels
           totalPixels++;
-          // Check for the typical blue color of Google's default favicon
-          if (r < 100 && g < 150 && b > 150) {
-            bluePixels++;
+          // Check for non-transparent pixels
+          if (r > 0 || g > 0 || b > 0) {
+            coloredPixels++;
+            // Track unique colors for complexity analysis
+            const colorKey = `${Math.floor(r/16)}${Math.floor(g/16)}${Math.floor(b/16)}`;
+            uniqueColors.add(colorKey);
+          }
+
+          // Check if pixel is on the edge (likely a simple border)
+          const x = (i / 4) % 64;
+          const y = Math.floor((i / 4) / 64);
+          if (x === 0 || x === 63 || y === 0 || y === 63) {
+            edgePixels++;
           }
         }
       }
 
-      // If more than 60% of the image is the default blue color, it's likely the default favicon
-      return totalPixels > 0 && bluePixels / totalPixels > 0.6;
+      // If too few colored pixels, mostly edge pixels, or too few unique colors, it's likely low quality
+      const colorRatio = totalPixels > 0 ? coloredPixels / totalPixels : 0;
+      const edgeRatio = totalPixels > 0 ? edgePixels / totalPixels : 0;
+      const colorComplexity = uniqueColors.size;
+
+      return colorRatio < 0.1 || edgeRatio > 0.8 || colorComplexity < 3;
     } catch (e) {
       return false;
     }
   };
 
   const tryNextSource = () => {
-    if (currentSourceIndex < faviconSources.length) {
-      img.src = faviconSources[currentSourceIndex];
+    // Clear any existing timeout
+    if (loadingTimeout) {
+      clearTimeout(loadingTimeout);
+    }
+
+    if (currentSourceIndex < logoSources.length) {
+      img.src = logoSources[currentSourceIndex];
       currentSourceIndex++;
+
+      // Set a timeout to try next source if this one takes too long
+      loadingTimeout = setTimeout(() => {
+        if (!bestLogoFound) {
+          tryNextSource();
+        }
+      }, 2000); // 2 second timeout per source
     } else {
       // All sources failed, use fallback globe icon
       createFallbackIcon();
@@ -1381,10 +1731,28 @@ function createFavicon(url) {
 
   // Handle successful image load
   img.onload = () => {
-    // Check if this is the default Google favicon (ugly globe)
-    if (currentSourceIndex === 1 && isDefaultGoogleFavicon(img)) {
-      // Replace with our better-looking fallback icon
-      createFallbackIcon();
+    // Clear timeout since we got a response
+    if (loadingTimeout) {
+      clearTimeout(loadingTimeout);
+    }
+
+    // Check if this is a low-quality logo
+    if (isLowQualityLogo(img) && !bestLogoFound) {
+      // Try next source if we haven't found a good logo yet
+      tryNextSource();
+    } else {
+      // Good logo found, stop trying other sources
+      bestLogoFound = true;
+      img.style.width = "20px";
+      img.style.height = "20px";
+      img.style.borderRadius = "4px";
+      img.style.objectFit = "contain";
+
+      // Cache the successful logo
+      logoCache.set(cleanDomain, {
+        type: 'img',
+        src: img.src
+      });
     }
   };
 
@@ -1394,11 +1762,22 @@ function createFavicon(url) {
   // Start with the first source
   tryNextSource();
 
+  // Add cleanup method to the image element
+  img.cleanup = () => {
+    if (loadingTimeout) {
+      clearTimeout(loadingTimeout);
+    }
+  };
+
   return img;
 }
 
-function addWorkspace() {
-  const name = prompt("Workspace Name");
+async function addWorkspace() {
+  const name = await showCustomPrompt("New Workspace", "", {
+    icon: 'add-circle-line',
+    label: 'Workspace Name:',
+    placeholder: 'Enter workspace name...'
+  });
   if (!name) return;
   const id = Date.now().toString();
   workspaces[id] = {
@@ -1427,8 +1806,11 @@ function closeWorkspaceTabs(id) {
   });
 }
 
-function deleteWorkspace(id) {
-  if (!confirm(`Delete workspace "${workspaces[id].name}"?`)) return;
+async function deleteWorkspace(id) {
+  const confirmed = await showCustomConfirm(`Delete workspace "${workspaces[id].name}"?`, {
+    icon: 'delete-bin-line'
+  });
+  if (!confirmed) return;
   delete workspaces[id];
   if (currentId === id) {
     currentId = null;
@@ -1440,10 +1822,14 @@ function deleteWorkspace(id) {
   updateSectionButtons();
 }
 
-function addResourceCategory() {
+async function addResourceCategory() {
   if (!currentId) return;
 
-  const categoryName = prompt("Category Name");
+  const categoryName = await showCustomPrompt("New Category", "", {
+    icon: 'add-circle-line',
+    label: 'Category Name:',
+    placeholder: 'Enter category name...'
+  });
   if (!categoryName) return;
 
   const ws = workspaces[currentId];
@@ -1521,8 +1907,12 @@ function openAllResourcesInCategory(categoryName) {
   });
 }
 
-function addFolder() {
-  const name = prompt("Folder Name");
+async function addFolder() {
+  const name = await showCustomPrompt("New Folder", "", {
+    icon: 'folder-add-line',
+    label: 'Folder Name:',
+    placeholder: 'Enter folder name...'
+  });
   if (!name) return;
   const id = Date.now().toString();
   folders[id] = {
@@ -1533,13 +1923,14 @@ function addFolder() {
   renderWorkspaceList();
 }
 
-function deleteFolder(folderId) {
-  if (
-    !confirm(
-      `Delete folder "${folders[folderId].name}" and move all workspaces to General?`
-    )
-  )
-    return;
+async function deleteFolder(folderId) {
+  const confirmed = await showCustomConfirm(
+    `Delete folder "${folders[folderId].name}" and move all workspaces to General?`,
+    {
+      icon: 'delete-bin-line'
+    }
+  );
+  if (!confirmed) return;
 
   // Move all workspaces in this folder to General
   for (const workspaceId in workspaces) {
@@ -1553,8 +1944,12 @@ function deleteFolder(folderId) {
   renderWorkspaceList();
 }
 
-function renameFolder(folderId) {
-  const newName = prompt("Rename Folder", folders[folderId].name);
+async function renameFolder(folderId) {
+  const newName = await showCustomPrompt("Rename Folder", folders[folderId].name, {
+    icon: 'edit-line',
+    label: 'Folder Name:',
+    placeholder: 'Enter folder name...'
+  });
   if (newName) {
     folders[folderId].name = newName;
     saveData();
@@ -1793,13 +2188,13 @@ function showQuickSearch() {
         <input type="text" placeholder="Search tabs and resources..." class="quick-search-input" autofocus>
       </div>
       <div class="search-tabs">
-        <button class="search-tab active" data-tab="favorites">
-          <i class="ri-heart-fill"></i>
-          Favorites
-        </button>
-        <button class="search-tab" data-tab="recent">
+        <button class="search-tab active" data-tab="recent">
           <i class="ri-time-line"></i>
           Recent
+        </button>
+        <button class="search-tab" data-tab="favorites">
+          <i class="ri-heart-fill"></i>
+          Favorites
         </button>
         <button class="search-tab" data-tab="workspaces">
           <i class="ri-window-2-fill"></i>
@@ -1816,7 +2211,7 @@ function showQuickSearch() {
   const results = searchOverlay.querySelector(".quick-search-results");
   const searchTabs = searchOverlay.querySelectorAll(".search-tab");
 
-  let currentTab = "favorites";
+  let currentTab = "recent";
 
   // Focus the input immediately
   setTimeout(() => {
@@ -1885,8 +2280,11 @@ function showQuickSearch() {
       const ws = workspaces[workspaceId];
       const workspaceName = getWorkspaceName(workspaceId);
 
-      // Check if workspace name matches query
-      if (workspaceName.toLowerCase().includes(query)) {
+      // Check if workspace name matches query (includes for partial match)
+      const lowerWorkspaceName = workspaceName.toLowerCase();
+      if (lowerWorkspaceName.includes(query) ||
+          lowerWorkspaceName.startsWith(query) ||
+          lowerWorkspaceName.endsWith(query)) {
         foundWorkspaces.set(workspaceId, {
           workspaceId,
           workspaceName,
@@ -1903,11 +2301,16 @@ function showQuickSearch() {
       // Search tabs in this workspace
       if (ws.tabs) {
         ws.tabs.forEach((tab) => {
+          const lowerTitle = tab.title.toLowerCase();
+          const lowerUrl = tab.url.toLowerCase();
+          const hostname = tab.url.startsWith("http") ? new URL(tab.url).hostname.toLowerCase() : "";
+
           if (
-            tab.title.toLowerCase().includes(query) ||
-            tab.url.toLowerCase().includes(query) ||
-            (tab.url.startsWith("http") &&
-              new URL(tab.url).hostname.toLowerCase().includes(query))
+            lowerTitle.includes(query) ||
+            lowerTitle.startsWith(query) ||
+            lowerTitle.endsWith(query) ||
+            lowerUrl.includes(query) ||
+            (hostname && (hostname.includes(query) || hostname.startsWith(query) || hostname.endsWith(query)))
           ) {
             const isRecent = recentUrls.includes(tab.url);
             const typeLabel = isRecent ? "Recent Tab" : "Tab";
@@ -2070,7 +2473,11 @@ function showQuickSearch() {
 
       resultItem.innerHTML = `<i class="${icon}"></i> <span class="result-title">${item.tab.title}</span><div class="result-pins">${pinsHtml}</div>`;
       resultItem.onclick = () => {
-        openOrActivateTab(item.tab.url);
+        if (item.isResource) {
+          openResourceTab(item.tab.url);
+        } else {
+          openOrActivateTab(item.tab.url);
+        }
         searchOverlay.remove();
       };
       results.appendChild(resultItem);
@@ -2311,7 +2718,8 @@ function showRecentItems(results) {
       const pinsHtml = pins.join("");
 
       resultItem.innerHTML = `<i class="ri-global-line"></i> <span class="result-title">${tab.title}</span><div class="result-pins">${pinsHtml}</div>`;
-      resultItem.onclick = () => {
+      resultItem.onclick = (e) => {
+        if (e.target.closest('.favorite-pin')) return;
         openOrActivateTab(tab.url);
         document.querySelector(".quick-search-overlay").remove();
       };
@@ -2431,7 +2839,27 @@ function showFavoritesOnly(results, searchResults) {
       );
 
       const pinsHtml = pins.join("");
-      resultItem.innerHTML = `<i class="ri-global-line"></i> <span class="result-title">${tab.title}</span><div class="result-pins">${pinsHtml}</div>`;
+
+      // Create favicon element
+      const iconContainer = document.createElement("div");
+      iconContainer.style.display = "flex";
+      iconContainer.style.alignItems = "center";
+      iconContainer.style.minWidth = "16px";
+      iconContainer.style.marginRight = "12px";
+      iconContainer.appendChild(createFavicon(tab.url));
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "result-title";
+      titleSpan.textContent = tab.title;
+
+      const pinsDiv = document.createElement("div");
+      pinsDiv.className = "result-pins";
+      pinsDiv.innerHTML = pinsHtml;
+
+      resultItem.appendChild(iconContainer);
+      resultItem.appendChild(titleSpan);
+      resultItem.appendChild(pinsDiv);
+
       resultItem.onclick = () => {
         openOrActivateTab(tab.url);
         document.querySelector(".quick-search-overlay").remove();
@@ -2470,8 +2898,27 @@ function showRecentTabsOnly(results, searchResults) {
       );
 
       const pinsHtml = pins.join("");
-      resultItem.innerHTML = `<i class="ri-global-line"></i> <span class="result-title">${tab.title}</span><div class="result-pins">${pinsHtml}</div>`;
-      resultItem.onclick = () => {
+      // Build structure with favicon and truncating title
+      const iconContainer = document.createElement("div");
+      iconContainer.style.display = "flex";
+      iconContainer.style.alignItems = "center";
+      iconContainer.style.minWidth = "16px";
+      iconContainer.style.marginRight = "12px";
+      iconContainer.appendChild(createFavicon(tab.url));
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "result-title";
+      titleSpan.textContent = tab.title;
+
+      const pinsDiv = document.createElement("div");
+      pinsDiv.className = "result-pins";
+      pinsDiv.innerHTML = pinsHtml;
+
+      resultItem.appendChild(iconContainer);
+      resultItem.appendChild(titleSpan);
+      resultItem.appendChild(pinsDiv);
+
+      resultItem.onclick = (e) => {
         openOrActivateTab(tab.url);
         document.querySelector(".quick-search-overlay").remove();
       };
@@ -2630,71 +3077,132 @@ function handleDragStart(e) {
   // Check if clicking on a draggable element
   const tabElement = e.target.closest("#tabList li");
   const resourceElement = e.target.closest(".category-resources li");
+  const workspaceElement = e.target.closest("#workspaceList li[data-workspace-id]");
 
-  if (!tabElement && !resourceElement) return;
+  if (!tabElement && !resourceElement && !workspaceElement) return;
   if (e.target.closest("button")) return; // Don't start drag on buttons
 
-  const element = tabElement || resourceElement;
-  const isTab = !!tabElement;
+  const element = tabElement || resourceElement || workspaceElement;
+  let dragType;
+  if (tabElement) dragType = "tab";
+  else if (resourceElement) dragType = "resource";
+  else if (workspaceElement) dragType = "workspace";
 
-  // Start drag after 0.1 second delay
-  const dragTimer = setTimeout(() => {
-    startDrag(e, element, isTab);
-  }, 100);
+  // Mark as drag candidate and record starting position/data
+  dragState.isDragCandidate = true;
+  dragState.startX = e.clientX;
+  dragState.startY = e.clientY;
+  dragState.candidateElement = element;
+  dragState.candidateType = dragType;
 
-  // Cancel drag if mouse is released before delay
-  const handleMouseUp = () => {
-    clearTimeout(dragTimer);
-    document.removeEventListener("mouseup", handleMouseUp);
-  };
-
-  document.addEventListener("mouseup", handleMouseUp, { once: true });
+  if (dragType === "tab") {
+    const index = Array.from(element.parentNode.children).indexOf(element);
+    dragState.candidateSourceIndex = index;
+    dragState.candidateData = workspaces[currentId]?.tabs?.[index] || null;
+    dragState.candidateSourceCategory = null;
+  } else if (dragType === "resource") {
+    const categoryElement = element.closest(".resource-category");
+    const categoryName = categoryElement?.querySelector("h4")?.textContent;
+    const resourceIndex = Array.from(element.parentNode.children).indexOf(
+      element
+    );
+    dragState.candidateSourceCategory = categoryName || null;
+    dragState.candidateSourceIndex = resourceIndex;
+    dragState.candidateData =
+      workspaces[currentId]?.resourceCategories?.[categoryName]?.[
+        resourceIndex
+      ] || null;
+  } else if (dragType === "workspace") {
+    const workspaceId = element.getAttribute("data-workspace-id");
+    const workspace = workspaces[workspaceId];
+    dragState.candidateWorkspaceId = workspaceId;
+    dragState.candidateFolderId = workspace?.folderId || null;
+    dragState.candidateData = workspace || null;
+  }
 }
 
 function startDrag(e, element, isTab) {
   if (dragState.isDragging) return;
 
   dragState.isDragging = true;
-  dragState.draggedElement = element;
-  dragState.dragType = isTab ? "tab" : "resource";
+  dragState.isDragCandidate = false; // clear candidate
+  dragState.draggedElement = element || dragState.candidateElement;
+  dragState.dragType = dragState.candidateType || (isTab ? "tab" : "resource");
 
   // Reset mouse offset since we're positioning at cursor
   dragState.mouseOffset = { x: 0, y: 0 };
 
   // Store dragged data
-  if (isTab) {
-    const index = Array.from(element.parentNode.children).indexOf(element);
-    dragState.sourceIndex = index;
-    dragState.draggedData = workspaces[currentId]?.tabs?.[index];
-  } else {
-    const categoryElement = element.closest(".resource-category");
-    const categoryName = categoryElement?.querySelector("h4")?.textContent;
-    const resourceIndex = Array.from(element.parentNode.children).indexOf(
-      element
-    );
-    dragState.sourceCategory = categoryName;
-    dragState.sourceIndex = resourceIndex;
-    dragState.draggedData =
-      workspaces[currentId]?.resourceCategories?.[categoryName]?.[
-        resourceIndex
-      ];
+  if (dragState.dragType === "tab") {
+    if (element) {
+      const index = Array.from(element.parentNode.children).indexOf(element);
+      dragState.sourceIndex = index;
+      dragState.draggedData = workspaces[currentId]?.tabs?.[index];
+    } else {
+      dragState.sourceIndex = dragState.candidateSourceIndex;
+      dragState.draggedData = dragState.candidateData;
+    }
+  } else if (dragState.dragType === "resource") {
+    if (element) {
+      const categoryElement = element.closest(".resource-category");
+      const categoryName = categoryElement?.querySelector("h4")?.textContent;
+      const resourceIndex = Array.from(element.parentNode.children).indexOf(
+        element
+      );
+      dragState.sourceCategory = categoryName;
+      dragState.sourceIndex = resourceIndex;
+      dragState.draggedData =
+        workspaces[currentId]?.resourceCategories?.[categoryName]?.[
+          resourceIndex
+        ];
+    } else {
+      dragState.sourceCategory = dragState.candidateSourceCategory;
+      dragState.sourceIndex = dragState.candidateSourceIndex;
+      dragState.draggedData = dragState.candidateData;
+    }
+  } else if (dragState.dragType === "workspace") {
+    dragState.sourceWorkspaceId = dragState.candidateWorkspaceId;
+    dragState.sourceFolderId = dragState.candidateFolderId;
+    dragState.draggedData = dragState.candidateData;
   }
 
   // Add dragging class to original element (stays in place with visual modification)
   element.classList.add("dragging");
 
-  // Add visual feedback to drop zones
-  addDropZoneFeedback();
+  // Disable text selection during drag
+  document.body.classList.add("dragging-active");
+
+  // Add visual feedback to drop zones (only for tabs and resources, not workspaces)
+  if (dragState.dragType !== "workspace") {
+    addDropZoneFeedback();
+  }
 
   // Make element follow cursor
   updateDraggedElementPosition(e);
 }
 
 function handleDragMove(e) {
+  // If we have a drag candidate and movement exceeds threshold, start drag
+  if (dragState.isDragCandidate && !dragState.isDragging) {
+    const dx = Math.abs(e.clientX - dragState.startX);
+    const dy = Math.abs(e.clientY - dragState.startY);
+    const threshold = 3; // pixels movement to start drag
+    if (dx >= threshold || dy >= threshold) {
+      // Promote candidate to active drag
+      startDrag(e, dragState.candidateElement, dragState.candidateType === "tab");
+    } else {
+      return; // Do nothing until threshold exceeded
+    }
+  }
+
   if (!dragState.isDragging) return;
 
   updateDraggedElementPosition(e);
-  updateDropZones(e);
+  if (dragState.dragType === "workspace") {
+    updateWorkspaceDropZones(e);
+  } else {
+    updateDropZones(e);
+  }
 }
 
 function updateDraggedElementPosition(e) {
@@ -2702,9 +3210,17 @@ function updateDraggedElementPosition(e) {
 
   // Create floating copy if it doesn't exist
   if (!dragState.floatingCopy) {
-    // Create a simplified floating tab with only logo and domain
-    dragState.floatingCopy = createSimplifiedFloatingTab();
-    dragState.floatingCopy.classList.add("floating-drag-copy");
+    if (dragState.dragType === "workspace") {
+      dragState.floatingCopy = createWorkspaceFloatingElement();
+    } else {
+      dragState.floatingCopy = createSimplifiedFloatingTab();
+    }
+    // Add appropriate class for drag styling
+    if (dragState.dragType === "workspace") {
+      dragState.floatingCopy.classList.add("floating-workspace-drag-copy");
+    } else {
+      dragState.floatingCopy.classList.add("floating-drag-copy");
+    }
 
     document.body.appendChild(dragState.floatingCopy);
 
@@ -2721,6 +3237,17 @@ function updateDraggedElementPosition(e) {
   }
 }
 
+function createWorkspaceFloatingElement() {
+  const workspace = dragState.draggedData;
+  const container = document.createElement("div");
+  container.className = "floating-workspace-copy";
+
+  const iconClass = dragState.sourceWorkspaceId === currentId ? "ri-window-2-fill" : "ri-window-2-line";
+  container.innerHTML = `<i class="${iconClass}"></i> <span>${workspace.name}</span>`;
+
+  return container;
+}
+
 function createSimplifiedFloatingTab() {
   const tab = dragState.draggedData;
   const container = document.createElement("div");
@@ -2730,16 +3257,9 @@ function createSimplifiedFloatingTab() {
   const logo = document.createElement("div");
   logo.className = "floating-tab-logo";
 
-  if (tab.favicon && tab.favicon !== "chrome://favicon/") {
-    const img = document.createElement("img");
-    img.src = tab.favicon;
-    img.alt = "";
-    logo.appendChild(img);
-  } else {
-    const icon = document.createElement("i");
-    icon.className = "ri-global-line";
-    logo.appendChild(icon);
-  }
+  // Use the improved logo system for floating tabs too
+  const logoElement = createFavicon(tab.url);
+  logo.appendChild(logoElement);
 
   // Create domain element
   const domain = document.createElement("div");
@@ -2815,17 +3335,58 @@ function updateDropZones(e) {
 }
 
 function handleDragEnd(e) {
-  if (!dragState.isDragging) return;
+  // If we never started dragging and this was a simple click, open/focus
+  if (!dragState.isDragging && dragState.isDragCandidate) {
+    const isTab = dragState.candidateType === "tab";
+    const isWorkspace = dragState.candidateType === "workspace";
+    const data = dragState.candidateData;
+    // Clear candidate state before action
+    dragState.isDragCandidate = false;
+    dragState.candidateElement = null;
 
-  const dropTarget = getDropTarget(e);
-  const success = performDrop(dropTarget);
+    if (isWorkspace) {
+      // Click on workspace - load it
+      const workspaceId = dragState.candidateWorkspaceId;
+      if (workspaceId) {
+        loadWorkspace(workspaceId);
+      }
+    } else if (data && data.url) {
+      if (isTab) {
+        openOrActivateTab(data.url);
+      } else {
+        // Resource simple click opens as tab (focuses if already open)
+        openResourceTab(data.url);
+      }
+    }
+    return;
+  }
 
-  cleanupDrag();
+  if (!dragState.isDragging) {
+    // Nothing to do
+    dragState.isDragCandidate = false;
+    dragState.candidateElement = null;
+    return;
+  }
 
-  if (success) {
-    // Save data and re-render
-    saveData();
-    renderWorkspaceTabs();
+  let success = false;
+
+  if (dragState.dragType === "workspace") {
+    const dropTarget = getWorkspaceDropTarget(e);
+    success = performWorkspaceDrop(dropTarget);
+    cleanupWorkspaceDrag();
+    if (success) {
+      saveData();
+      renderWorkspaceList();
+      renderWorkspaceTabs();
+    }
+  } else {
+    const dropTarget = getDropTarget(e);
+    success = performDrop(dropTarget);
+    cleanupDrag();
+    if (success) {
+      saveData();
+      renderWorkspaceTabs();
+    }
   }
 }
 
@@ -3210,11 +3771,15 @@ function cleanupDrag() {
     dragState.floatingCopy.remove();
   }
 
+  // Re-enable text selection
+  document.body.classList.remove("dragging-active");
+
   // Remove drop zone feedback
   removeDropZoneFeedback();
 
   // Reset drag state
   dragState.isDragging = false;
+  dragState.isDragCandidate = false;
   dragState.draggedElement = null;
   dragState.draggedData = null;
   dragState.dragType = null;
@@ -3222,6 +3787,150 @@ function cleanupDrag() {
   dragState.sourceCategory = null;
   dragState.floatingCopy = null;
   dragState.mouseOffset = { x: 0, y: 0 };
+  dragState.candidateElement = null;
+  dragState.candidateType = null;
+  dragState.candidateData = null;
+  dragState.candidateSourceIndex = -1;
+  dragState.candidateSourceCategory = null;
+  dragState.sourceWorkspaceId = null;
+  dragState.sourceFolderId = null;
+  dragState.candidateWorkspaceId = null;
+  dragState.candidateFolderId = null;
+}
+
+function getWorkspaceDropTarget(e) {
+  const elementBelow = document.elementFromPoint(e.clientX, e.clientY);
+
+  // Check if dropping on another workspace
+  const workspaceItem = elementBelow?.closest("#workspaceList li[data-workspace-id]");
+  if (workspaceItem && workspaceItem !== dragState.draggedElement) {
+    const workspaceId = workspaceItem.getAttribute("data-workspace-id");
+    const folderId = workspaceItem.getAttribute("data-folder-id");
+    return { type: "workspace", workspaceId, folderId, element: workspaceItem };
+  }
+
+  // Check if dropping on a folder header (most specific)
+  const folderHeader = elementBelow?.closest(".folder-header");
+  if (folderHeader) {
+    const folderContainer = folderHeader.closest(".folder-container");
+    const folderId = folderContainer?.getAttribute("data-folder-id");
+    return { type: "folder", folderId, element: folderHeader };
+  }
+
+  // Check if dropping in general area of workspace list (between folders)
+  const workspaceList = elementBelow?.closest("#workspaceList");
+  if (workspaceList) {
+    return { type: "general", element: workspaceList };
+  }
+
+  // Check if dropping on a folder container (but not the header)
+  const folderContainer = elementBelow?.closest(".folder-container");
+  if (folderContainer) {
+    const folderId = folderContainer.getAttribute("data-folder-id");
+    return { type: "folder", folderId, element: folderContainer };
+  }
+
+  return null;
+}
+
+function performWorkspaceDrop(dropTarget) {
+  if (!dropTarget || !dragState.sourceWorkspaceId) return false;
+
+  const workspaceId = dragState.sourceWorkspaceId;
+  const workspace = workspaces[workspaceId];
+
+  if (!workspace) return false;
+
+  // Determine target folder
+  let targetFolderId = null;
+
+  if (dropTarget.type === "workspace") {
+    // Dropping on another workspace - move to same folder and position
+    const targetWorkspace = workspaces[dropTarget.workspaceId];
+    if (targetWorkspace) {
+      targetFolderId = targetWorkspace.folderId || null;
+
+      // Update workspace folder first
+      workspace.folderId = targetFolderId;
+
+      // To position the workspace before the target, we change its ID to be slightly less
+      // than the target's ID (workspaces are sorted by ID)
+      const targetId = dropTarget.workspaceId;
+      const currentIdNum = parseInt(workspaceId);
+      const targetIdNum = parseInt(targetId);
+
+      // Only change if we need to move it before the target
+      if (currentIdNum >= targetIdNum) {
+        // Generate a new ID that's slightly less than targetId
+        const newIdNum = targetIdNum - 1;
+        const newId = newIdNum.toString();
+
+        // Move workspace to new ID
+        workspaces[newId] = workspace;
+        delete workspaces[workspaceId];
+
+        // Update currentId if needed
+        if (workspaceId === currentId) {
+          currentId = newId;
+          chrome.storage.local.set({ lastWorkspaceId: newId });
+        }
+
+        // Update workspace title if it's the current workspace
+        if (workspaceId === currentId || newId === currentId) {
+          updateWorkspaceTitle(workspaces[newId] || workspace);
+        }
+
+        return true;
+      }
+    }
+  } else if (dropTarget.type === "folder") {
+    // Dropping into a folder
+    targetFolderId = dropTarget.folderId;
+  } else if (dropTarget.type === "general") {
+    // Dropping in general area (no folder)
+    targetFolderId = null;
+  }
+
+  // Update workspace folder
+  workspace.folderId = targetFolderId;
+
+  // Update workspace title if it's the current workspace
+  if (workspaceId === currentId) {
+    updateWorkspaceTitle(workspace);
+  }
+
+  return true;
+}
+
+function cleanupWorkspaceDrag() {
+  if (dragState.draggedElement) {
+    dragState.draggedElement.classList.remove("dragging");
+  }
+
+  if (dragState.floatingCopy) {
+    dragState.floatingCopy.remove();
+  }
+
+  // Re-enable text selection
+  document.body.classList.remove("dragging-active");
+
+  document.querySelectorAll(".workspace-drop-target, .workspace-drop-target-invalid").forEach(el => {
+    el.classList.remove("workspace-drop-target", "workspace-drop-target-invalid");
+  });
+
+  dragState.isDragging = false;
+  dragState.isDragCandidate = false;
+  dragState.draggedElement = null;
+  dragState.draggedData = null;
+  dragState.dragType = null;
+  dragState.sourceWorkspaceId = null;
+  dragState.sourceFolderId = null;
+  dragState.floatingCopy = null;
+  dragState.candidateElement = null;
+  dragState.candidateType = null;
+  dragState.candidateData = null;
+  dragState.candidateWorkspaceId = null;
+  dragState.candidateFolderId = null;
 }
 
 // Keyboard event listener
