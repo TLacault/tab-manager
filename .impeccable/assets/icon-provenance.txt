@@ -1,0 +1,1 @@
+public/icon/*.png: authored SVG by Claude (four-tile mark, indigo), rasterised with ImageMagick, 2026-12-21
