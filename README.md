@@ -16,7 +16,7 @@ Each workspace also keeps **collections**, for the links you come back to (docs,
 open all the time. `Ctrl/⌘ K` finds any tab, link or workspace. Everything stays in your browser: no account, no
 network.
 
-**Install:** Chrome Web Store / Firefox Add-ons (v2 is coming soon) · or load `.output/chrome-mv3` unpacked after `pnpm build`.
+**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/lbemobchhigacijglkpgcbenhepdookl) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/yatm-workspaces-for-your-tabs/) · or load `.output/chrome-mv3` unpacked after `pnpm build`.
 
 <table>
   <tr>
