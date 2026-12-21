@@ -299,7 +299,7 @@ const clearOver = (e: DragEvent) => {
   color: var(--fg);
   border-radius: 20px;
   transform-origin: top right;
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.08), transparent 60%), rgb(21 21 24 / 0.9);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.08), transparent 60%), rgb(21 21 24 / 0.96);
 }
 .menu > button {
   display: flex; align-items: center; gap: 10px; width: 100%;
