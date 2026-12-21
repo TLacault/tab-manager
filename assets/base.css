@@ -166,7 +166,7 @@ kbd {
 @keyframes pulse { 50% { opacity: 0.35; scale: 0.7; } }
 
 /* Floating layers share one entrance */
-.pop { transition: opacity var(--fast) var(--ease), transform var(--med) var(--ease), filter var(--med), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
+.pop { opacity: 0; transform: translateY(-6px) scale(0.97); filter: blur(4px); transition: opacity var(--fast) var(--ease), transform var(--med) var(--ease), filter var(--med), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
 .pop:popover-open { opacity: 1; transform: none; filter: none; }
 @starting-style { .pop:popover-open { opacity: 0; transform: translateY(-6px) scale(0.97); filter: blur(4px); } }
 
