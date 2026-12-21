@@ -1,56 +1,47 @@
-# 🚀 Tab Manager – Chrome Extension
+# YATM: workspaces for your tabs
 
-<!-- [![Made with JavaScript](https://img.shields.io/badge/Made%20with-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript) -->
-[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
-[![Built for Brave](https://img.shields.io/badge/Brave-Browser-FB542B?logo=brave&logoColor=white)](https://brave.com/)
+[![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
+[![Firefox](https://img.shields.io/badge/Firefox-142%2B-FF7139?logo=firefoxbrowser&logoColor=white)](https://extensionworkshop.com/)
+[![WXT + Vue 3](https://img.shields.io/badge/WXT-Vue%203-42b883?logo=vuedotjs&logoColor=white)](https://wxt.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
----
+One window, one project. A workspace holds a project's tabs and the links you keep coming back to.
+Switch workspace and the window's tabs swap in one move; everything you open or close is saved as you go.
 
-📸 *Screenshot / Demo preview here*
+| Dashboard | Side panel | ⌘K |
+|---|---|---|
+| ![Dashboard](docs/dashboard.png) | ![Side panel](docs/sidepanel.png) | ![Palette](docs/palette.png) |
 
+## What it does
 
----
+- **Workspaces bound to windows.** Each window holds one workspace. Its tabs sync live, per window, from browser events (no polling).
+- **Swap in place.** Switching closes this window's tabs and reopens the workspace's tabs, background tabs unloaded so a 40-tab switch is instant. A workspace already open in another window is focused instead of duplicated.
+- **Nothing is lost.** Switching from a window with unsaved tabs keeps them as an "Unsorted" workspace. Deletes have Undo. Automatic snapshots every few hours and before any import or restore, restorable from Settings.
+- **Collections.** Saved links per workspace (docs, dashboards, repos), drag and drop from tabs, between collections, or straight from a web page.
+- **Move tabs between projects.** Drag a tab onto another workspace in the rack.
+- **Find anything.** `Ctrl/⌘ K` searches every open tab, saved link and workspace, with favourites and recents.
+- **Side panel / sidebar.** Toolbar button (or `Alt+Shift+Y`) opens YATM beside the page; `Alt+Shift+D` opens the full dashboard; `Alt+Shift+S` saves the current tab. Right-click › Save to workspace.
+- **Local only.** No account, no network, no tracking. Export and import JSON backups (v1 backups import too; upgrading from v1 migrates automatically).
 
-## ✨ Features
+## Develop
 
-- 🗂 **Sections & Workspaces**
-  - Organize tabs into workspaces
-  - Group workspaces into collapsible sections
-  - Rename, delete, and move workspaces easily
+```sh
+pnpm install
+pnpm dev            # Chrome with the extension loaded, hot reload
+pnpm dev:firefox    # same for Firefox
+pnpm check          # type-check + tests
+```
 
-- 🔖 **Tab Groups**
-  - Default groups: **Open Tabs** & **Resources**
-  - Add more custom resource groups
-  - Rename groups on the fly
+## Release
 
-- ⚡ **Live Tab Sync**
-  - Automatically updates when you open/close tabs
-  - Keeps your workspace always up-to-date
+```sh
+pnpm zip              # .output/yatm-<version>-{chrome,firefox,sources}.zip
+pnpm publish:stores   # check, zip, then submit to the Chrome Web Store and AMO
+```
 
-- 📌 **Temporary Workspace**
-  - All tabs start in a “Temporary” workspace
-  - Name it to save as a permanent workspace
+`publish:stores` uses `wxt submit`; store credentials go in `.env.submit` (create it once with `pnpm wxt submit init`). Bump `version` in `package.json` before each release.
 
-- 🛠 **Local Storage Only**
-  - No cloud or third-party sync
-  - Your data lives in your browser
+## Stack
 
----
-
-## 🛠 Tech Stack
-
-- **Browser APIs:**
-  - `chrome.storage.local` (persist data)
-  - `chrome.tabs` (manage tabs)
-  - `chrome.runtime` (events & messaging)
-
-- **Languages:**
-  - JavaScript (ES6+)
-  - HTML5
-  - CSS3
-
-- **Browser Compatibility:**
-  - Brave (tested)
-  - Chrome (tested)
-  - Chromium-based browsers (should work)
+WXT (Manifest V3 for both browsers) · Vue 3 · TypeScript · Vitest · Geist · Lucide icons.
+The background worker is the single writer: pages send operations, it applies them in order and writes `storage.local`; window bindings live in `storage.session`.

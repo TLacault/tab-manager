@@ -1,0 +1,31 @@
+{
+  "name": "yatm",
+  "description": "Workspaces for your tabs. Chrome and Firefox.",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip && wxt zip -b firefox",
+    "check": "vue-tsc --noEmit && vitest run",
+    "test": "vitest run",
+    "publish:stores": "pnpm check && pnpm zip && wxt submit --chrome-zip .output/yatm-$npm_package_version-chrome.zip --firefox-zip .output/yatm-$npm_package_version-firefox.zip --firefox-sources-zip .output/yatm-$npm_package_version-sources.zip",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@lucide/vue": "^1.94.0",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@wxt-dev/module-vue": "^1.0.3",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4",
+    "wxt": "^0.21.5"
+  }
+}
