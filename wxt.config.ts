@@ -6,7 +6,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'YATM: workspaces for your tabs',
     short_name: 'YATM',
-    description: 'Keep every project in its own workspace: swap a window\'s tabs in one keystroke, save resources, find anything with ⌘K. Local only.',
+    description: 'One workspace per window: switch and its tabs swap in one move. Saved links per project, Ctrl/⌘K search. Local only.',
     permissions: ['tabs', 'storage', 'contextMenus', ...(browser === 'firefox' ? [] : ['favicon'])],
     action: { default_title: 'YATM' },
     commands: {

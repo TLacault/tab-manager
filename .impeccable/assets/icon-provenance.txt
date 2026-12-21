@@ -1,1 +1,1 @@
-public/icon/*.png: authored SVG by Claude (four-tile mark, indigo), rasterised with ImageMagick, 2026-12-21
+public/icon/*.png: authored SVG by Claude (four-tile mark, #4d7cff, ink tiles (portfolio accent)), rasterised with ImageMagick, 2026-12-21
