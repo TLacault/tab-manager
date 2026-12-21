@@ -6,7 +6,7 @@ import { isFirefox, store } from '@/composables/store';
 import { attempt, toast } from '@/composables/toast';
 import { call } from '@/utils/rpc';
 import { SNAPSHOTS_KEY, STATE_KEY } from '@/utils/state';
-import type { Snapshot, Theme } from '@/utils/types';
+import type { Snapshot } from '@/utils/types';
 
 const dlg = ref<HTMLDialogElement>();
 const snapshots = ref<Snapshot[]>([]);
@@ -21,11 +21,6 @@ watch(() => store.settingsOpen, async (open) => {
   dlg.value?.showModal();
 });
 
-const themes: { id: Theme; label: string }[] = [
-  { id: 'system', label: 'System' },
-  { id: 'dark', label: 'Dark' },
-  { id: 'light', label: 'Light' },
-];
 
 async function exportData() {
   const data = await browser.storage.local.get(STATE_KEY);
@@ -69,21 +64,14 @@ const label = (c: { name?: string; description?: string }) =>
 
 <template>
   <dialog ref="dlg" class="settings" aria-labelledby="settings-title" @close="store.settingsOpen = false" @click.self="store.settingsOpen = false">
-    <div class="box">
+    <div class="box glass">
       <header>
-        <h2 id="settings-title">Settings</h2>
+        <h2 id="settings-title" class="display">Settings</h2>
         <button class="icon-btn" aria-label="Close" @click="store.settingsOpen = false"><X /></button>
       </header>
 
       <section>
-        <h3>Appearance</h3>
-        <div class="seg" role="radiogroup" aria-label="Theme">
-          <button v-for="t in themes" :key="t.id" role="radio" :aria-checked="store.state.theme === t.id" @click="call('setTheme', t.id)">{{ t.label }}</button>
-        </div>
-      </section>
-
-      <section>
-        <h3>Keyboard</h3>
+        <h3 class="mono">keyboard</h3>
         <dl class="keys">
           <template v-for="c in shortcuts" :key="c.name">
             <dt>{{ label(c) }}</dt>
@@ -99,7 +87,7 @@ const label = (c: { name?: string; description?: string }) =>
       </section>
 
       <section>
-        <h3>Your data</h3>
+        <h3 class="mono">your data</h3>
         <p class="note">Everything stays in this browser. YATM snapshots your workspaces every few hours and before any import or restore.</p>
         <div class="row">
           <button class="btn" @click="exportData"><Download /> Export backup</button>
@@ -122,39 +110,34 @@ const label = (c: { name?: string; description?: string }) =>
 
 <style scoped>
 .settings {
-  padding: 0; border: 0; background: none; color: var(--text);
-  width: min(560px, calc(100vw - 20px));
+  padding: 0; border: 0; background: none; color: var(--fg);
+  width: min(600px, calc(100vw - 20px));
   max-height: calc(100vh - 40px);
-  transition: opacity var(--fast) var(--ease), transform var(--med) var(--ease), display var(--med) allow-discrete, overlay var(--med) allow-discrete;
+  transition: opacity 250ms var(--ease), transform 450ms var(--ease), filter 300ms, display 450ms allow-discrete, overlay 450ms allow-discrete;
 }
-@starting-style { .settings[open] { opacity: 0; transform: translateY(8px) scale(0.98); } }
-.settings::backdrop { background: rgb(0 0 0 / 0.45); transition: opacity var(--med), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
+@starting-style { .settings[open] { opacity: 0; transform: translateY(12px) scale(0.97); filter: blur(8px); } }
+.settings::backdrop { background: rgb(3 5 10 / 0.5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transition: opacity var(--med), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
 @starting-style { .settings[open]::backdrop { opacity: 0; } }
-.box { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow-pop); padding: 4px 20px 20px; }
-header { display: flex; align-items: center; justify-content: space-between; height: 52px; margin: 0 -20px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--border); }
-h2 { margin: 0; font-size: 14px; font-weight: 600; }
-section { padding: 18px 0 2px; }
-section + section { border-top: 1px solid var(--border); margin-top: 16px; }
-h3 { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--text); }
-.note { color: var(--text-3); margin: 8px 0; font-size: 12.5px; max-width: 60ch; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.box { border-radius: 28px; padding: 8px 28px 28px; max-height: calc(100vh - 40px); overflow-y: auto; }
+header { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+h2 { margin: 0; font-size: 28px; }
+section { padding: 20px 0 4px; }
+section + section { border-top: 1px solid rgb(255 255 255 / 0.1); margin-top: 18px; }
+h3 { margin: 0 0 14px; color: var(--accent); font-weight: 400; }
+.note { color: var(--fg-2); margin: 10px 0; font-size: 13.5px; max-width: 60ch; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
 
-.seg { position: relative; display: inline-flex; padding: 2px; gap: 2px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
-.seg button { height: 26px; padding: 0 14px; border-radius: 6px; color: var(--text-2); font-weight: 500; font-size: 12.5px; transition: background var(--fast), color var(--fast), box-shadow var(--fast); }
-.seg button:hover { color: var(--text); }
-.seg button[aria-checked='true'] { background: var(--surface-2); color: var(--text); box-shadow: 0 0 0 1px var(--border-2), 0 1px 2px rgb(0 0 0 / 0.2); }
-
-.keys { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0 0 14px; font-size: 12.5px; }
+.keys { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; margin: 0 0 16px; font-size: 13.5px; }
 .keys dt { color: var(--text-2); }
-.keys dd { margin: 0; text-align: right; color: var(--text-3); }
-.unset { font-style: italic; }
+.keys dd { margin: 0; text-align: right; color: var(--fg-2); }
+.unset { font: 12px var(--mono); }
 
-.snaps { list-style: none; margin: 12px 0 0; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-lg); max-height: 196px; overflow-y: auto; }
-.snaps li { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 4px 0 8px; border-radius: var(--r); font-size: 12.5px; transition: background var(--fast); }
-.snaps li:hover { background: var(--hover); }
-.snaps svg { width: 14px; height: 14px; color: var(--text-3); flex: none; }
-.when { font-variant-numeric: tabular-nums; }
-.why { flex: 1; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.snaps .btn { height: 24px; opacity: 0; transition: opacity var(--fast); }
+.snaps { list-style: none; margin: 14px 0 0; padding: 6px; border: 1px solid var(--line); border-radius: 20px; max-height: 210px; overflow-y: auto; background: rgb(0 0 0 / 0.2); }
+.snaps li { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 4px 0 12px; border-radius: 999px; font-size: 13px; transition: background var(--fast); }
+.snaps li:hover { background: rgb(255 255 255 / 0.06); }
+.snaps svg { width: 14px; height: 14px; color: var(--accent); flex: none; }
+.when { font: 12px var(--mono); color: var(--fg); }
+.why { flex: 1; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.snaps .btn { height: 30px; padding: 0 14px; opacity: 0; transition: opacity var(--fast); }
 .snaps li:hover .btn, .snaps .btn:focus-visible { opacity: 1; }
 </style>

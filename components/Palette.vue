@@ -128,7 +128,7 @@ function onKey(e: KeyboardEvent) {
 
 <template>
   <dialog ref="dlg" class="palette" aria-label="Search" @close="store.paletteOpen = false" @click.self="close">
-    <div class="box" @keydown="onKey">
+    <div class="box glass" @keydown="onKey">
       <label class="bar">
         <Search />
         <input
@@ -140,7 +140,7 @@ function onKey(e: KeyboardEvent) {
       </label>
       <div id="palette-list" class="results" role="listbox">
         <template v-for="g in groups" :key="g.name">
-          <div class="group" role="presentation">{{ g.name }}</div>
+          <div class="group mono" role="presentation">{{ g.name.toLowerCase() }}</div>
           <div
             v-for="item in g.items" :id="`p-${item.key}`" :key="item.key"
             class="item" role="option" :aria-selected="flat[cursor] === item"
@@ -156,7 +156,7 @@ function onKey(e: KeyboardEvent) {
         </template>
         <p v-if="!flat.length" class="none">Nothing matches "{{ q }}". Try part of a site name or a workspace.</p>
       </div>
-      <footer class="foot">
+      <footer class="foot mono">
         <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
         <span><kbd>↵</kbd> open / switch</span>
         <span><kbd>{{ mod }}</kbd><kbd>↵</kbd> background tab / view workspace</span>
@@ -167,47 +167,40 @@ function onKey(e: KeyboardEvent) {
 
 <style scoped>
 .palette {
-  padding: 0; border: 0; background: none; color: var(--text);
-  width: min(640px, calc(100vw - 24px));
-  max-height: min(520px, calc(100vh - 80px));
+  padding: 0; border: 0; background: none; color: var(--fg);
+  width: min(680px, calc(100vw - 24px));
+  max-height: min(560px, calc(100vh - 80px));
   margin: max(12vh, 12px) auto auto;
   overflow: visible;
-  opacity: 1; transform: none;
-  transition: opacity var(--fast) var(--ease), transform var(--med) var(--ease), display var(--med) allow-discrete, overlay var(--med) allow-discrete;
+  transition: opacity 250ms var(--ease), transform 450ms var(--ease), filter 300ms, display 450ms allow-discrete, overlay 450ms allow-discrete;
 }
-@starting-style { .palette[open] { opacity: 0; transform: translateY(-6px) scale(0.98); } }
-.palette::backdrop { background: rgb(0 0 0 / 0.45); transition: opacity var(--med) var(--ease), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
+@starting-style { .palette[open] { opacity: 0; transform: translateY(-10px) scale(0.97); filter: blur(8px); } }
+.palette::backdrop { background: rgb(3 5 10 / 0.5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); transition: opacity var(--med), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
 @starting-style { .palette[open]::backdrop { opacity: 0; } }
-.box {
-  display: flex; flex-direction: column;
-  max-height: inherit;
-  background: var(--surface); border-radius: 12px;
-  box-shadow: var(--shadow-pop);
-  overflow: hidden;
-}
-.bar { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-bottom: 1px solid var(--border); }
-.bar svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
-.bar input { flex: 1; font-size: 15px; min-width: 0; }
-.bar input::placeholder { color: var(--text-3); }
+.box { display: flex; flex-direction: column; max-height: inherit; border-radius: 26px; overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 62px; border-bottom: 1px solid rgb(255 255 255 / 0.1); }
+.bar svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.bar input { flex: 1; font-size: 18px; font-weight: 450; min-width: 0; }
+.bar input::placeholder { color: var(--fg-2); }
 .bar input:focus-visible { outline: none; }
-.results { overflow-y: auto; padding: 6px; scroll-padding: 8px; }
-.group { padding: 10px 10px 4px; font-size: 11.5px; font-weight: 500; color: var(--text-3); }
+.results { overflow-y: auto; padding: 8px; scroll-padding: 8px; }
+.group { padding: 12px 14px 6px; color: var(--fg-2); }
 .item {
-  position: relative;
-  display: flex; align-items: center; gap: 10px;
-  height: 38px; padding: 0 10px; border-radius: 8px;
+  display: flex; align-items: center; gap: 12px;
+  height: 44px; padding: 0 14px; border-radius: 999px;
   cursor: pointer;
-  transition: background 80ms;
+  transition: background 120ms;
 }
-.item[aria-selected='true'] { background: var(--active); }
+.item[aria-selected='true'] { background: rgb(255 255 255 / 0.1); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08); }
 .item[aria-selected='true'] .enter { opacity: 1; transform: none; }
-.swatch { width: 16px; height: 16px; border-radius: 5px; flex: none; }
-.swatch.action { background: var(--active); width: 16px; height: 16px; border-radius: 5px; }
-.title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub { flex: 1 1 0; min-width: 0; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.enter { width: 14px; height: 14px; color: var(--text-3); opacity: 0; transform: translateX(-3px); flex: none; transition: opacity var(--fast), transform var(--med) var(--ease); }
-.none { padding: 28px 12px; margin: 0; color: var(--text-3); text-align: center; }
-.foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; background: var(--surface-2); }
-.foot kbd { margin-right: 3px; }
+.item[aria-selected='true'] .title { color: var(--fg); }
+.avatar { width: 10px; height: 10px; margin: 0 3px; font-size: 0; border-radius: 50%; background: var(--c); box-shadow: 0 0 12px -2px var(--c); }
+.swatch.action { width: 7px; height: 7px; margin: 0 4.5px; border-radius: 50%; background: var(--accent); flex: none; }
+.title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 480; color: var(--text-2); }
+.sub { flex: 1 1 0; min-width: 0; color: var(--fg-2); font: 11.5px/1 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enter { width: 15px; height: 15px; color: var(--accent); opacity: 0; transform: translateX(-4px); flex: none; transition: opacity var(--fast), transform var(--med) var(--ease); }
+.none { padding: 32px 14px; margin: 0; color: var(--fg-2); text-align: center; }
+.foot { display: flex; gap: 18px; padding: 12px 20px; border-top: 1px solid rgb(255 255 255 / 0.1); color: var(--fg-2); white-space: nowrap; overflow: hidden; }
+.foot kbd { margin-right: 4px; }
 @media (max-width: 520px) { .foot span:last-child { display: none; } .palette { margin-top: 8px; } }
 </style>

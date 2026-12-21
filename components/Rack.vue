@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { AppWindow, ArrowRightLeft, ChevronRight, FolderPlus, Maximize2, Pencil, Plus, Search, Settings, Trash2 } from '@lucide/vue';
+import { AppWindow, ArrowRightLeft, ChevronRight, FolderPlus, Pencil, Plus, Trash2 } from '@lucide/vue';
 import InlineEdit from './InlineEdit.vue';
 import { boundId, store, windowOf } from '@/composables/store';
 import { attempt, toast } from '@/composables/toast';
@@ -8,9 +8,7 @@ import { acceptsLinks, dragging, endDrag, readDrop, startDrag } from '@/composab
 import { call } from '@/utils/rpc';
 import { COLORS, type Workspace } from '@/utils/types';
 
-defineProps<{ expandable?: boolean }>();
-const emit = defineEmits<{ select: [id: string]; expand: [] }>();
-const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl';
+const emit = defineEmits<{ select: [id: string] }>();
 
 const groups = computed(() => {
   const s = store.state;
@@ -20,7 +18,8 @@ const groups = computed(() => {
   ];
 });
 const count = (w: Workspace) => (w.id === boundId.value ? store.liveTabs.length : w.tabs.length);
-const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
+const pad = (n: number) => String(n).padStart(2, '0');
+const total = computed(() => store.state.workspaces.length);
 
 async function switchTo(id: string) {
   const r = await attempt(() => call<{ rescued?: string }>('switchTo', store.windowId, id));
@@ -93,23 +92,14 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
 </script>
 
 <template>
-  <nav class="side" aria-label="Workspaces">
+  <nav class="side glass" aria-label="Workspaces">
     <header class="brand">
       <span class="logo" aria-hidden="true">
         <svg viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.5" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.5" opacity=".55" /><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.5" opacity=".55" /><rect x="9" y="9" width="5.5" height="5.5" rx="1.5" opacity=".3" /></svg>
       </span>
-      <span class="brand-name">YATM</span>
-      <div class="brand-actions">
-        <button v-if="expandable" class="icon-btn" aria-label="Open full view" title="Open full view" @click="emit('expand')"><Maximize2 /></button>
-        <button class="icon-btn" aria-label="Settings" title="Settings" @click="store.settingsOpen = true"><Settings /></button>
-      </div>
+      <span class="brand-name display">YATM</span>
+      <span class="mono brand-meta">workspaces <span class="num">{{ pad(total) }}</span></span>
     </header>
-
-    <button class="nav-item search" @click="store.paletteOpen = true">
-      <Search class="ico" />
-      <span class="label">Search</span>
-      <span class="keys"><kbd>{{ mod }}</kbd><kbd>K</kbd></span>
-    </button>
 
     <div class="scroll" @keydown="onKey">
       <section
@@ -119,7 +109,7 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
         @dragleave.self="over = null"
         @drop="dropOnGroup($event, g.folder?.id ?? null)"
       >
-        <div class="group-head">
+        <div class="group-head mono">
           <template v-if="g.folder">
             <div v-if="store.renaming === g.folder.id" class="group-toggle">
               <InlineEdit :value="g.folder.name" editing label="Folder name"
@@ -127,8 +117,9 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
             </div>
             <button v-else class="group-toggle" :aria-expanded="!g.folder.collapsed"
               @click="call('updateFolder', g.folder.id, { collapsed: !g.folder.collapsed })">
-              <span class="group-name">{{ g.folder.name }}</span>
               <ChevronRight class="chev" />
+              <span class="group-name">{{ g.folder.name.toLowerCase() }}</span>
+              <span class="num">{{ pad(g.items.length) }}</span>
             </button>
             <div class="group-actions">
               <button class="icon-btn" aria-label="New workspace in folder" title="New workspace" @click="newWorkspace(g.folder.id)"><Plus /></button>
@@ -137,8 +128,9 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
             </div>
           </template>
           <template v-else>
-            <span class="group-toggle static"><span class="group-name">Workspaces</span></span>
+            <span class="group-toggle static"><span class="group-name">all</span><span class="num">{{ pad(g.items.length) }}</span></span>
             <div class="group-actions">
+              <button class="icon-btn" aria-label="New folder" title="New folder" @click="newFolder"><FolderPlus /></button>
               <button class="icon-btn" aria-label="New workspace" title="New workspace (N)" @click="newWorkspace()"><Plus /></button>
             </div>
           </template>
@@ -152,9 +144,11 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
                 class="item"
                 :class="{
                   selected: store.selectedId === w.id,
+                  here: boundId === w.id,
                   over: over === `ws:${w.id}`,
                   lifting: dragging?.kind === 'workspace' && dragging.wsId === w.id,
                 }"
+                :style="{ '--c': COLORS[w.color % COLORS.length] }"
                 draggable="true"
                 @dragstart="startDrag($event, { kind: 'workspace', wsId: w.id })"
                 @dragend="endDrag(); over = null"
@@ -163,7 +157,7 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
                 @drop.stop="dropOnItem($event, w)"
               >
                 <div v-if="store.renaming === w.id" class="nav-item">
-                  <span class="avatar" :style="{ '--c': COLORS[w.color % COLORS.length] }">{{ initial(w.name) }}</span>
+                  <span class="tag-dot" />
                   <InlineEdit :value="w.name" editing label="Workspace name"
                     @save="(v) => call('updateWorkspace', w.id, { name: v })" @done="store.renaming = null" />
                 </div>
@@ -172,11 +166,11 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
                   :aria-current="store.selectedId === w.id ? 'page' : undefined"
                   @click="emit('select', w.id)" @dblclick="switchTo(w.id)" @keydown="onItemKey($event, w)"
                 >
-                  <span class="avatar" :style="{ '--c': COLORS[w.color % COLORS.length] }">{{ initial(w.name) }}</span>
+                  <span class="tag-dot" :class="{ pulse: boundId === w.id }" />
                   <span class="label">{{ w.name }}</span>
-                  <span v-if="boundId === w.id" class="live" title="Open in this window" />
+                  <span v-if="boundId === w.id" class="mono here-label">here</span>
                   <AppWindow v-else-if="windowOf(w.id) !== null" class="elsewhere" aria-label="Open in another window" />
-                  <span class="num count">{{ count(w) }}</span>
+                  <span class="num count">{{ pad(count(w)) }}</span>
                 </button>
                 <button
                   v-if="boundId !== w.id && store.renaming !== w.id" class="icon-btn swap"
@@ -185,16 +179,11 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
                 ><ArrowRightLeft /></button>
               </li>
             </TransitionGroup>
-            <p v-if="g.folder && !g.items.length" class="empty">Drag workspaces here</p>
+            <p v-if="g.folder && !g.items.length" class="empty mono">drag workspaces here</p>
           </div>
         </div>
       </section>
     </div>
-
-    <footer class="foot">
-      <button class="nav-item" @click="newWorkspace()"><Plus class="ico" /><span class="label">New workspace</span><kbd>N</kbd></button>
-      <button class="nav-item" @click="newFolder"><FolderPlus class="ico" /><span class="label">New folder</span></button>
-    </footer>
   </nav>
 </template>
 
@@ -202,71 +191,64 @@ function dropOnGroup(e: DragEvent, folderId: string | null) {
 .side {
   display: flex; flex-direction: column;
   height: 100%; min-height: 0;
-  background: var(--panel);
-  border-right: 1px solid var(--border);
-  padding: 0 8px;
+  border-radius: 24px;
+  padding: 0 10px;
+  animation: side-in 800ms var(--ease) both;
 }
-.brand { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px 0 6px; }
-.logo { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); }
-.logo svg { width: 12px; height: 12px; fill: #fff; }
-.brand-name { font-weight: 600; font-size: 13px; letter-spacing: -0.01em; }
-.brand-actions { margin-left: auto; display: flex; gap: 2px; }
+@keyframes side-in { from { opacity: 0; translate: -12px 0; filter: blur(8px); } }
+.brand { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 8px; }
+.logo { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--accent); box-shadow: 0 8px 24px -6px var(--accent); }
+.logo svg { width: 14px; height: 14px; fill: var(--ink); }
+.brand-name { font-size: 17px; line-height: 1; }
+.brand-meta { margin-left: auto; color: var(--fg-2); }
 
 .nav-item {
   position: relative;
-  width: 100%; height: 30px;
-  display: flex; align-items: center; gap: 9px;
-  padding: 0 8px;
-  border-radius: var(--r);
+  width: 100%; height: 40px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 14px;
+  border-radius: 999px;
   color: var(--text-2);
-  font-weight: 500;
+  font-size: 14.5px; font-weight: 500;
   text-align: left;
   transition: background var(--fast), color var(--fast);
 }
-button.nav-item:hover { background: var(--hover); color: var(--text); }
-.nav-item .ico { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+button.nav-item:hover { background: var(--hover); color: var(--fg); }
 .nav-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.search { margin-bottom: 8px; }
-.keys { display: flex; gap: 3px; opacity: 0.8; }
 
-.scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px 12px; }
-.group { border-radius: var(--r); transition: background var(--fast); }
-.group + .group { margin-top: 12px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 4px 10px 84px; }
+.group { border-radius: 18px; transition: background var(--fast); }
+.group + .group { margin-top: 18px; }
 .group.over { background: var(--accent-soft); }
-.group-head { display: flex; align-items: center; height: 28px; padding: 0 2px 0 8px; }
-.group-toggle {
-  display: inline-flex; align-items: center; gap: 4px; min-width: 0;
-  height: 22px; padding: 0 4px 0 0; margin-right: auto;
-  font-size: 12px; font-weight: 500; color: var(--text-3);
-  border-radius: 4px; transition: color var(--fast);
-}
-button.group-toggle:hover { color: var(--text-2); }
+.group-head { display: flex; align-items: center; height: 30px; padding: 0 4px 0 14px; color: var(--fg-2); }
+.group-toggle { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-right: auto; color: var(--fg-2); font: inherit; transition: color var(--fast); }
+button.group-toggle:hover { color: var(--fg); }
 .group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chev { width: 12px; height: 12px; flex: none; transform: rotate(90deg); transition: transform var(--med) var(--ease); }
+.chev { width: 12px; height: 12px; flex: none; margin-left: -18px; transform: rotate(90deg); transition: transform var(--med) var(--ease); }
 .group-toggle[aria-expanded='false'] .chev { transform: none; }
 .group-actions { display: flex; opacity: 0; transition: opacity var(--fast); }
 .group-head:hover .group-actions, .group-head:focus-within .group-actions { opacity: 1; }
-.group-actions .icon-btn { width: 22px; height: 22px; }
-.group-actions svg { width: 13px; height: 13px; }
+.group-actions .icon-btn { width: 26px; height: 26px; }
+.group-actions svg { width: 14px; height: 14px; }
 
-.items { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.items { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .item { position: relative; }
-.item.selected .nav-item { background: var(--active); color: var(--text); }
+.item.selected .nav-item { background: rgb(255 255 255 / 0.1); color: var(--fg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08); }
+.item.here .label { color: var(--fg); }
+.here-label { color: var(--accent); font-size: 11px; }
 .item.over .nav-item { box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
 .item.lifting { opacity: 0.4; }
 .count { min-width: 2ch; text-align: right; transition: opacity var(--fast); }
-.live { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--green) 20%, transparent); }
-.elsewhere { width: 13px; height: 13px; color: var(--text-3); flex: none; }
+.item:not(.here) .count { color: var(--fg-2); }
+.elsewhere { width: 14px; height: 14px; color: var(--fg-2); flex: none; }
 .swap {
-  position: absolute; right: 2px; top: 2px;
-  opacity: 0; transform: translateX(4px);
-  transition: opacity var(--fast), transform var(--med) var(--ease), background var(--fast), color var(--fast);
+  position: absolute; right: 5px; top: 5px;
+  background: var(--accent); color: var(--ink);
+  opacity: 0; transform: scale(0.8);
+  transition: opacity var(--fast), transform var(--med) var(--ease);
 }
+.swap:hover { background: var(--accent-hover); color: var(--ink); }
 .item:hover .swap, .swap:focus-visible { opacity: 1; transform: none; }
-.item:hover .count { opacity: 0; }
-.empty { margin: 2px 0 4px; padding: 6px 8px; font-size: 12px; color: var(--text-3); }
-
-.foot { padding: 8px 0; border-top: 1px solid var(--border); display: grid; gap: 1px; }
-.foot kbd { opacity: 0; transition: opacity var(--fast); }
-.foot .nav-item:hover kbd { opacity: 1; }
+.item:hover .count, .item:hover .elsewhere { opacity: 0; }
+.empty { margin: 2px 0 4px; padding: 8px 14px; color: var(--fg-2); }
 </style>
