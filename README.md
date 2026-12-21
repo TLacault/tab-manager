@@ -42,5 +42,5 @@ pnpm publish:stores   # check, zip, then submit to the Chrome Web Store and AMO
 
 ## Stack
 
-WXT (Manifest V3 for both browsers) · Vue 3 · TypeScript · Vitest · Geist · Lucide icons.
+WXT (Manifest V3 for both browsers) · Vue 3 · TypeScript · Vitest · Inter · Lucide icons.
 The background worker is the single writer: pages send operations, it applies them in order and writes `storage.local`; window bindings live in `storage.session`.

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { browser } from 'wxt/browser';
-import { ArrowRight, Upload } from '@lucide/vue';
+import { ArrowRight, Upload, Layers } from '@lucide/vue';
 import Rack from './Rack.vue';
 import WorkspaceView from './WorkspaceView.vue';
 import Palette from './Palette.vue';
 import Settings from './Settings.vue';
-import { boundId, initStore, selected, store } from '@/composables/store';
+import { boundId, initStore, selected, store, transition } from '@/composables/store';
 import { attempt, dismiss, toast, toasts } from '@/composables/toast';
 import { call } from '@/utils/rpc';
 
@@ -22,9 +22,13 @@ const firstName = ref('');
 const loose = computed(() => store.liveTabs.length);
 
 function select(id: string) {
-  store.selectedId = id;
-  showDetail.value = true;
+  if (store.selectedId === id && showDetail.value) return;
+  transition(() => {
+    store.selectedId = id;
+    showDetail.value = true;
+  });
 }
+const back = () => transition(() => (showDetail.value = false));
 
 async function saveWindow(name?: string) {
   const id = await attempt(() => call<string>('createWorkspace', name?.trim() || 'This window', null, store.windowId, true));
@@ -73,102 +77,120 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 
 <template>
   <div v-if="store.ready" class="app" :class="[surface, { narrow }]">
-    <!-- First run: name this window -->
+    <!-- First run -->
     <main v-if="!store.state.workspaces.length" class="welcome">
       <div class="welcome-box">
-        <span class="plate">Y</span>
-        <h1>One window, one project.</h1>
+        <span class="mark"><Layers /></span>
+        <h1>Give every project its own window</h1>
         <p>
-          A workspace holds a project's tabs and the links you keep coming back to.
-          Switching workspace swaps this window's tabs in one move, and every change is saved as you go.
+          A workspace keeps a project's tabs and the links you always come back to.
+          Switch workspace and this window's tabs swap in one move. Every change saves as you go.
         </p>
         <form class="name" @submit.prevent="saveWindow(firstName)">
           <label for="first-name" class="sr">Workspace name</label>
           <input id="first-name" v-model="firstName" class="field" placeholder="Name this window, e.g. Client site" autofocus />
           <button class="btn primary" type="submit">
-            {{ loose ? `Save ${loose} tab${loose > 1 ? 's' : ''}` : 'Create' }} <ArrowRight />
+            {{ loose ? `Save ${loose} tab${loose > 1 ? 's' : ''}` : 'Create workspace' }} <ArrowRight />
           </button>
         </form>
-        <button class="btn ghost" @click="store.settingsOpen = true"><Upload /> Import a backup from YATM v1 or v2</button>
+        <button class="btn ghost import" @click="store.settingsOpen = true"><Upload /> Import a backup</button>
       </div>
     </main>
 
     <template v-else>
-      <Rack v-if="!narrow || !showDetail || !selected" class="rack-pane" :expandable="surface === 'sidepanel'" @select="select" @expand="openDashboard" />
+      <Transition :name="narrow ? 'slide-back' : ''">
+        <Rack v-if="!narrow || !showDetail || !selected" class="side-pane" :expandable="surface === 'sidepanel'" @select="select" @expand="openDashboard" />
+      </Transition>
       <main v-if="(!narrow || showDetail) && selected" class="main">
-        <div v-if="!boundId && loose" class="unbound" role="status">
-          <span>This window's <b class="num">{{ loose }}</b> tabs aren't in a workspace yet.</span>
-          <button class="btn" @click="saveWindow()">Save as workspace</button>
-        </div>
-        <WorkspaceView :key="selected.id" :ws="selected" :narrow="narrow" @back="showDetail = false" />
+        <Transition name="banner">
+          <div v-if="!boundId && loose" class="unbound" role="status">
+            <span class="dot" />
+            <span class="unbound-text">This window's <b>{{ loose }} tabs</b> aren't in a workspace yet.</span>
+            <button class="btn" @click="saveWindow()">Save as workspace</button>
+          </div>
+        </Transition>
+        <WorkspaceView :key="selected.id" :ws="selected" :narrow="narrow" @back="back" />
       </main>
       <main v-else-if="!narrow" class="main idle">
-        <p>Pick a workspace on the left.</p>
+        <p>Select a workspace</p>
       </main>
     </template>
 
     <Palette :actions="actions" @select="select" />
     <Settings />
 
-    <ol class="toasts" aria-live="polite">
+    <TransitionGroup tag="ol" name="toast" class="toasts" aria-live="polite">
       <li v-for="t in toasts" :key="t.id" :class="t.tone" :role="t.tone === 'error' ? 'alert' : 'status'">
+        <span class="toast-dot" />
         <span>{{ t.text }}</span>
         <button v-if="t.action" class="toast-act" @click="t.action.run(); dismiss(t.id)">{{ t.action.label }}</button>
       </li>
-    </ol>
+    </TransitionGroup>
   </div>
 </template>
 
 <style scoped>
-.app { height: 100%; display: grid; grid-template-columns: 272px minmax(0, 1fr); }
+.app { height: 100%; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
 .app.narrow { grid-template-columns: minmax(0, 1fr); }
-.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--ground); }
+.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); view-transition-name: main; }
 .main > :last-child { flex: 1; min-height: 0; }
 .idle { display: grid; place-items: center; color: var(--text-3); }
 
 .unbound {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px 12px 8px 24px;
-  background: color-mix(in oklab, var(--plate) 12%, var(--ground));
-  border-bottom: 1px solid color-mix(in oklab, var(--plate) 35%, var(--rule));
-  font-size: 12.5px;
+  display: flex; align-items: center; gap: 10px;
+  margin: 10px 12px 0; padding: 6px 6px 6px 12px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
+  border-radius: var(--r-lg);
+  font-size: 12.5px; color: var(--text-2);
 }
-.unbound b { color: var(--text); font-size: 12.5px; }
+.unbound b { color: var(--text); font-weight: 600; }
+.unbound .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.unbound-text { flex: 1; min-width: 0; }
 .unbound .btn { height: 26px; }
-.narrow .unbound { padding-left: 12px; }
+.banner-enter-active, .banner-leave-active { transition: opacity var(--med) var(--ease), transform var(--med) var(--ease); }
+.banner-enter-from, .banner-leave-to { opacity: 0; transform: translateY(-6px); }
 
+.narrow .side-pane { grid-area: 1 / 1; }
+.narrow .main { grid-area: 1 / 1; }
+.slide-back-enter-active, .slide-back-leave-active { transition: opacity var(--med) var(--ease), transform var(--med) var(--ease); }
+.slide-back-enter-from, .slide-back-leave-to { opacity: 0; transform: translateX(-12px); }
 
-.welcome { grid-column: 1 / -1; display: grid; place-items: center; padding: 24px; }
-.welcome-box { max-width: 460px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
-.welcome .plate {
-  width: 44px; height: 44px; display: grid; place-items: center;
-  background: var(--plate); color: var(--plate-ink); border-radius: 7px;
-  font: 800 24px/1 var(--mono);
-  animation: stamp 420ms var(--ease) both;
-}
-@keyframes stamp { from { transform: translateY(-10px) rotate(-6deg); opacity: 0; } }
-.welcome h1 { margin: 6px 0 0; font-size: clamp(24px, 4vw, 32px); font-weight: 680; letter-spacing: -0.025em; line-height: 1.1; text-wrap: balance; }
-.welcome p { margin: 0; color: var(--text-2); line-height: 1.55; max-width: 56ch; }
-.name { display: flex; gap: 8px; width: 100%; margin-top: 4px; }
-.name .field { height: 38px; font-size: 14px; }
-.name .btn { height: 38px; padding: 0 14px; }
+.welcome { grid-column: 1 / -1; display: grid; place-items: center; padding: 24px; background: radial-gradient(60% 50% at 50% 0%, var(--accent-soft), transparent 70%), var(--bg); }
+.welcome-box { width: min(460px, 100%); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; animation: rise 400ms var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.mark { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--accent); color: #fff; box-shadow: 0 8px 24px -6px color-mix(in oklab, var(--accent) 60%, transparent); }
+.mark svg { width: 22px; height: 22px; }
+.welcome h1 { margin: 8px 0 0; font-size: clamp(20px, 3.2vw, 26px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+.welcome p { margin: 0; color: var(--text-2); line-height: 1.6; max-width: 52ch; text-wrap: pretty; }
+.name { display: flex; gap: 8px; width: 100%; margin-top: 8px; }
+.name .field { height: 36px; font-size: 13.5px; }
+.name .btn { height: 36px; padding: 0 14px; }
+.import { color: var(--text-3); }
+@media (max-width: 480px) { .name { flex-direction: column; } .name .btn { justify-content: center; } }
 
 .toasts {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  position: fixed; right: 16px; bottom: 16px;
   margin: 0; padding: 0; list-style: none;
-  display: flex; flex-direction: column; gap: 6px; align-items: center;
-  z-index: 10; width: max-content; max-width: calc(100vw - 24px);
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+  z-index: 10; max-width: calc(100vw - 32px);
 }
+.narrow .toasts { left: 12px; right: 12px; bottom: 12px; align-items: stretch; }
 .toasts li {
-  display: flex; align-items: center; gap: 14px;
-  padding: 9px 10px 9px 14px;
-  background: var(--text); color: var(--ground);
-  border-radius: var(--r); box-shadow: var(--shadow-lg);
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 8px 8px 12px; min-height: 40px;
+  background: var(--surface-2); color: var(--text);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-pop);
   font-size: 12.5px; font-weight: 500;
-  animation: toast 240ms var(--ease);
 }
-.toasts li.error { background: var(--danger); color: #1b0b05; }
-.toast-act { font-weight: 650; color: inherit; padding: 3px 8px; border-radius: var(--r-sm); background: rgb(127 127 127 / 0.2); }
-.toast-act:hover { background: rgb(127 127 127 / 0.32); }
-@keyframes toast { from { opacity: 0; transform: translateY(8px); } }
+.toast-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+.toasts li.error .toast-dot { background: var(--danger); }
+.toasts li > span:nth-child(2) { flex: 1; }
+.toast-act { font-weight: 600; color: var(--accent); padding: 4px 8px; border-radius: var(--r); transition: background var(--fast); }
+.toast-act:hover { background: var(--accent-soft); }
+.toast-enter-active { transition: opacity var(--med) var(--ease), transform var(--med) var(--ease); }
+.toast-leave-active { transition: opacity var(--fast), transform var(--fast); }
+.toast-enter-from { opacity: 0; transform: translateY(8px) scale(0.98); }
+.toast-leave-to { opacity: 0; transform: scale(0.98); }
+.toast-move { transition: transform var(--med) var(--ease); }
 </style>

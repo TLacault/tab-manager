@@ -1,4 +1,4 @@
-import { computed, reactive } from 'vue';
+import { computed, nextTick, reactive } from 'vue';
 import { browser, type Browser } from 'wxt/browser';
 import { BINDINGS_KEY, STATE_KEY, emptyState, isSyncable } from '@/utils/state';
 import type { Bindings, State, Workspace } from '@/utils/types';
@@ -80,4 +80,11 @@ export function faviconFor(url: string, stored?: string): string | undefined {
     return `${OWN}_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`;
   }
   return stored;
+}
+
+/** Animate a UI state change with a view transition where the browser has one. */
+export function transition(change: () => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  doc.startViewTransition(async () => { change(); await nextTick(); });
 }

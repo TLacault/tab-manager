@@ -146,7 +146,7 @@ function onKey(e: KeyboardEvent) {
             class="item" role="option" :aria-selected="flat[cursor] === item"
             @mousemove="cursor = flat.indexOf(item)" @click="choose(item, $event.metaKey || $event.ctrlKey)"
           >
-            <span v-if="item.color" class="swatch" :style="{ background: item.color }" />
+            <span v-if="item.color" class="avatar" :style="{ '--c': item.color }">{{ [...item.title.trim()][0]?.toUpperCase() }}</span>
             <Favicon v-else-if="item.url" :url="item.url" :icon="item.icon" />
             <span v-else class="swatch action" />
             <span class="title">{{ item.title }}</span>
@@ -169,41 +169,45 @@ function onKey(e: KeyboardEvent) {
 .palette {
   padding: 0; border: 0; background: none; color: var(--text);
   width: min(640px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 80px));
-  margin: max(10vh, 12px) auto auto;
+  max-height: min(520px, calc(100vh - 80px));
+  margin: max(12vh, 12px) auto auto;
   overflow: visible;
+  opacity: 1; transform: none;
+  transition: opacity var(--fast) var(--ease), transform var(--med) var(--ease), display var(--med) allow-discrete, overlay var(--med) allow-discrete;
 }
-.palette::backdrop { background: rgb(5 10 8 / 0.55); }
-.palette[open] .box { animation: drop 180ms var(--ease); }
-@keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(0.99); } }
+@starting-style { .palette[open] { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.palette::backdrop { background: rgb(0 0 0 / 0.45); transition: opacity var(--med) var(--ease), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
+@starting-style { .palette[open]::backdrop { opacity: 0; } }
 .box {
   display: flex; flex-direction: column;
   max-height: inherit;
-  background: var(--cell); border: 1px solid var(--rule-hi); border-radius: 10px;
-  box-shadow: var(--shadow-lg);
+  background: var(--surface); border-radius: 12px;
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
-.bar { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 50px; border-bottom: 1px solid var(--rule); }
-.bar svg { width: 17px; height: 17px; color: var(--text-3); }
+.bar { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-bottom: 1px solid var(--border); }
+.bar svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
 .bar input { flex: 1; font-size: 15px; min-width: 0; }
-.bar input:focus-visible { outline: none; }
 .bar input::placeholder { color: var(--text-3); }
-.results { overflow-y: auto; padding: 6px; }
-.group { padding: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.bar input:focus-visible { outline: none; }
+.results { overflow-y: auto; padding: 6px; scroll-padding: 8px; }
+.group { padding: 10px 10px 4px; font-size: 11.5px; font-weight: 500; color: var(--text-3); }
 .item {
+  position: relative;
   display: flex; align-items: center; gap: 10px;
-  height: 36px; padding: 0 10px; border-radius: var(--r);
+  height: 38px; padding: 0 10px; border-radius: 8px;
   cursor: pointer;
+  transition: background 80ms;
 }
-.item[aria-selected='true'] { background: var(--cell-press); }
-.item[aria-selected='true'] .enter { opacity: 1; }
-.swatch { width: 16px; height: 16px; border-radius: 3px; flex: none; }
-.swatch.action { background: var(--rule-hi); width: 6px; height: 6px; margin: 0 5px; border-radius: 50%; box-shadow: none; }
+.item[aria-selected='true'] { background: var(--active); }
+.item[aria-selected='true'] .enter { opacity: 1; transform: none; }
+.swatch { width: 16px; height: 16px; border-radius: 5px; flex: none; }
+.swatch.action { background: var(--active); width: 16px; height: 16px; border-radius: 5px; }
 .title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { flex: 1 1 0; min-width: 0; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.enter { width: 14px; height: 14px; color: var(--text-3); opacity: 0; flex: none; }
-.none { padding: 24px 12px; margin: 0; color: var(--text-3); text-align: center; }
-.foot { display: flex; gap: 16px; padding: 9px 14px; border-top: 1px solid var(--rule); font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.enter { width: 14px; height: 14px; color: var(--text-3); opacity: 0; transform: translateX(-3px); flex: none; transition: opacity var(--fast), transform var(--med) var(--ease); }
+.none { padding: 28px 12px; margin: 0; color: var(--text-3); text-align: center; }
+.foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; background: var(--surface-2); }
 .foot kbd { margin-right: 3px; }
 @media (max-width: 520px) { .foot span:last-child { display: none; } .palette { margin-top: 8px; } }
 </style>

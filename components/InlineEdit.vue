@@ -41,8 +41,10 @@ function commit() {
 .inline-edit {
   width: 100%; min-width: 0;
   font: inherit; color: inherit;
-  border-bottom: 1px solid var(--plate);
-  padding: 0;
+  padding: 1px 6px; margin: 0 -6px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-soft);
 }
 .inline-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 </style>

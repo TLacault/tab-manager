@@ -21,9 +21,9 @@ watch(() => props.url, () => (failed.value = false));
 .fav {
   width: var(--s); height: var(--s); flex: none;
   display: inline-grid; place-items: center;
-  border-radius: 3px;
-  background: var(--cell-press);
-  font: 600 calc(var(--s) * 0.6)/1 var(--mono);
+  border-radius: 4px;
+  background: var(--active);
+  font: 600 calc(var(--s) * 0.6)/1 var(--font);
   color: var(--text-2);
   overflow: hidden;
 }

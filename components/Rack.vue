@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { AppWindow, ArrowRightLeft, Maximize2, ChevronRight, FolderPlus, Plus, Search, Settings, Trash2, Pencil } from '@lucide/vue';
-import Favicon from './Favicon.vue';
+import { AppWindow, ArrowRightLeft, ChevronRight, FolderPlus, Maximize2, Pencil, Plus, Search, Settings, Trash2 } from '@lucide/vue';
 import InlineEdit from './InlineEdit.vue';
 import { boundId, store, windowOf } from '@/composables/store';
 import { attempt, toast } from '@/composables/toast';
-import { dragging, endDrag, readDrop, startDrag, acceptsLinks } from '@/composables/dnd';
+import { acceptsLinks, dragging, endDrag, readDrop, startDrag } from '@/composables/dnd';
 import { call } from '@/utils/rpc';
 import { COLORS, type Workspace } from '@/utils/types';
 
 defineProps<{ expandable?: boolean }>();
 const emit = defineEmits<{ select: [id: string]; expand: [] }>();
-const mac = navigator.platform.toLowerCase().includes('mac');
+const mod = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl';
 
 const groups = computed(() => {
   const s = store.state;
@@ -20,15 +19,13 @@ const groups = computed(() => {
     ...s.folders.map((f) => ({ folder: f, items: s.workspaces.filter((w) => w.folderId === f.id) })),
   ];
 });
-
-const slips = (w: Workspace) => w.tabs.slice(0, 3);
 const count = (w: Workspace) => (w.id === boundId.value ? store.liveTabs.length : w.tabs.length);
+const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
 
 async function switchTo(id: string) {
-  const r = await attempt(() => call<{ rescued?: string; focused?: boolean }>('switchTo', store.windowId, id));
-  if (r?.rescued) toast(`Your unsaved tabs were kept as "${r.rescued}".`);
+  const r = await attempt(() => call<{ rescued?: string }>('switchTo', store.windowId, id));
+  if (r?.rescued) toast(`Unsaved tabs kept as "${r.rescued}"`);
 }
-
 async function newWorkspace(folderId: string | null = null) {
   const id = await attempt(() => call<string>('createWorkspace', 'New workspace', folderId));
   if (!id) return;
@@ -41,33 +38,31 @@ async function newFolder() {
 }
 async function deleteFolder(id: string, name: string) {
   await attempt(() => call('deleteFolder', id));
-  toast(`Folder "${name}" removed. Its workspaces moved to the top.`, { action: { label: 'Undo', run: () => call('undo') } });
+  toast(`Deleted folder "${name}"`, { action: { label: 'Undo', run: () => call('undo') } });
 }
 
-// ---- keyboard: arrows walk the rack ----
 function onKey(e: KeyboardEvent) {
-  const cells = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-cell]')];
-  const i = cells.indexOf(document.activeElement as HTMLElement);
+  const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-item]')];
+  const i = items.indexOf(document.activeElement as HTMLElement);
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    cells[Math.max(0, Math.min(cells.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+    items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
   }
 }
-function onCellKey(e: KeyboardEvent, w: Workspace) {
+function onItemKey(e: KeyboardEvent, w: Workspace) {
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); switchTo(w.id); }
   if (e.key === 'F2') { e.preventDefault(); store.renaming = w.id; }
 }
 
-// ---- drag and drop ----
-const over = ref<string | null>(null); // `ws:id` or `folder:id|root`
-function dragOverCell(e: DragEvent, w: Workspace) {
+// drag and drop
+const over = ref<string | null>(null);
+function dragOverItem(e: DragEvent, w: Workspace) {
   const d = dragging.value;
   if (d?.kind === 'workspace' ? d.wsId === w.id : !acceptsLinks(e)) return;
   e.preventDefault();
-  e.dataTransfer!.dropEffect = 'move';
   over.value = `ws:${w.id}`;
 }
-async function dropOnCell(e: DragEvent, w: Workspace) {
+async function dropOnItem(e: DragEvent, w: Workspace) {
   e.preventDefault();
   over.value = null;
   const d = readDrop(e);
@@ -77,18 +72,18 @@ async function dropOnCell(e: DragEvent, w: Workspace) {
   if (d.kind === 'tab') {
     if (w.id === boundId.value) return;
     await attempt(() => call('sendTab', d.tabId, w.id));
-    return toast(`Moved to ${w.name}.`);
+    return toast(`Moved to ${w.name}`);
   }
   if (d.wsId) await attempt(() => call('moveLink', { wsId: d.wsId, collId: d.collId, linkId: d.linkId }, { wsId: w.id, collId: w.collections[0]?.id ?? null }));
   else await attempt(() => call('saveLink', w.id, null, { url: d.url, title: d.title }));
-  toast(`Saved to ${w.name}.`);
+  toast(`Saved to ${w.name}`);
 }
-function dragOverFolder(e: DragEvent, key: string) {
+function dragOverGroup(e: DragEvent, key: string) {
   if (dragging.value?.kind !== 'workspace') return;
   e.preventDefault();
   over.value = key;
 }
-function dropOnFolder(e: DragEvent, folderId: string | null) {
+function dropOnGroup(e: DragEvent, folderId: string | null) {
   e.preventDefault();
   over.value = null;
   const d = dragging.value;
@@ -98,244 +93,180 @@ function dropOnFolder(e: DragEvent, folderId: string | null) {
 </script>
 
 <template>
-  <nav class="rack" aria-label="Workspaces">
-    <header class="top">
-      <div class="mark" aria-label="YATM">
-        <span class="plate">Y</span><span class="word">YATM</span>
-      </div>
-      <div class="top-actions">
+  <nav class="side" aria-label="Workspaces">
+    <header class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.5" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.5" opacity=".55" /><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.5" opacity=".55" /><rect x="9" y="9" width="5.5" height="5.5" rx="1.5" opacity=".3" /></svg>
+      </span>
+      <span class="brand-name">YATM</span>
+      <div class="brand-actions">
         <button v-if="expandable" class="icon-btn" aria-label="Open full view" title="Open full view" @click="emit('expand')"><Maximize2 /></button>
         <button class="icon-btn" aria-label="Settings" title="Settings" @click="store.settingsOpen = true"><Settings /></button>
       </div>
     </header>
 
-    <button class="search" @click="store.paletteOpen = true">
-      <Search />
-      <span>Find tabs, links, workspaces</span>
-      <kbd>{{ mac ? '⌘' : 'Ctrl' }} K</kbd>
+    <button class="nav-item search" @click="store.paletteOpen = true">
+      <Search class="ico" />
+      <span class="label">Search</span>
+      <span class="keys"><kbd>{{ mod }}</kbd><kbd>K</kbd></span>
     </button>
 
-    <div class="shelves" @keydown="onKey">
+    <div class="scroll" @keydown="onKey">
       <section
-        v-for="g in groups"
-        :key="g.folder?.id ?? 'root'"
-        class="shelf"
-        :class="{ over: over === `folder:${g.folder?.id ?? 'root'}` }"
-        @dragover="dragOverFolder($event, `folder:${g.folder?.id ?? 'root'}`)"
+        v-for="g in groups" :key="g.folder?.id ?? 'root'"
+        class="group" :class="{ over: over === `g:${g.folder?.id ?? 'root'}` }"
+        @dragover="dragOverGroup($event, `g:${g.folder?.id ?? 'root'}`)"
         @dragleave.self="over = null"
-        @drop="dropOnFolder($event, g.folder?.id ?? null)"
+        @drop="dropOnGroup($event, g.folder?.id ?? null)"
       >
-        <div v-if="g.folder" class="shelf-label">
-          <div v-if="store.renaming === g.folder.id" class="fold">
-            <ChevronRight class="chev" />
-            <InlineEdit
-              :value="g.folder.name"
-              editing
-              label="Folder name"
-              @save="(v) => call('updateFolder', g.folder!.id, { name: v })"
-              @done="store.renaming = null"
-            />
-          </div>
-          <button
-            v-else
-            class="fold"
-            :aria-expanded="!g.folder.collapsed"
-            @click="call('updateFolder', g.folder.id, { collapsed: !g.folder.collapsed })"
-          >
-            <ChevronRight class="chev" />
-            <span class="fold-name">{{ g.folder.name }}</span>
-          </button>
-          <div class="shelf-actions">
-            <button class="icon-btn" aria-label="New workspace in this folder" @click="newWorkspace(g.folder.id)"><Plus /></button>
-            <button class="icon-btn" aria-label="Rename folder" @click="store.renaming = g.folder.id"><Pencil /></button>
-            <button class="icon-btn danger" aria-label="Delete folder" @click="deleteFolder(g.folder.id, g.folder.name)"><Trash2 /></button>
-          </div>
-          <span class="num folder-count">{{ g.items.length }}</span>
+        <div class="group-head">
+          <template v-if="g.folder">
+            <div v-if="store.renaming === g.folder.id" class="group-toggle">
+              <InlineEdit :value="g.folder.name" editing label="Folder name"
+                @save="(v) => call('updateFolder', g.folder!.id, { name: v })" @done="store.renaming = null" />
+            </div>
+            <button v-else class="group-toggle" :aria-expanded="!g.folder.collapsed"
+              @click="call('updateFolder', g.folder.id, { collapsed: !g.folder.collapsed })">
+              <span class="group-name">{{ g.folder.name }}</span>
+              <ChevronRight class="chev" />
+            </button>
+            <div class="group-actions">
+              <button class="icon-btn" aria-label="New workspace in folder" title="New workspace" @click="newWorkspace(g.folder.id)"><Plus /></button>
+              <button class="icon-btn" aria-label="Rename folder" title="Rename" @click="store.renaming = g.folder.id"><Pencil /></button>
+              <button class="icon-btn danger" aria-label="Delete folder" title="Delete folder" @click="deleteFolder(g.folder.id, g.folder.name)"><Trash2 /></button>
+            </div>
+          </template>
+          <template v-else>
+            <span class="group-toggle static"><span class="group-name">Workspaces</span></span>
+            <div class="group-actions">
+              <button class="icon-btn" aria-label="New workspace" title="New workspace (N)" @click="newWorkspace()"><Plus /></button>
+            </div>
+          </template>
         </div>
 
-        <ul v-if="!g.folder?.collapsed" class="cells">
-          <li
-            v-for="w in g.items"
-            :key="w.id"
-            class="cell"
-            :class="{
-              'cell-empty': !count(w) && !w.collections.some((c) => c.links.length),
-              selected: store.selectedId === w.id,
-              here: boundId === w.id,
-              over: over === `ws:${w.id}`,
-              lifting: dragging?.kind === 'workspace' && dragging.wsId === w.id,
-            }"
-            :style="{ '--tag': COLORS[w.color % COLORS.length] }"
-            draggable="true"
-            @dragstart="startDrag($event, { kind: 'workspace', wsId: w.id })"
-            @dragend="endDrag(); over = null"
-            @dragover="dragOverCell($event, w)"
-            @dragleave="over = null"
-            @drop.stop="dropOnCell($event, w)"
-          >
-            <div v-if="store.renaming === w.id" class="cell-main">
-              <span class="tag" />
-              <InlineEdit
-                class="name"
-                :value="w.name"
-                editing
-                label="Workspace name"
-                @save="(v) => call('updateWorkspace', w.id, { name: v })"
-                @done="store.renaming = null"
-              />
-            </div>
-            <button
-              v-else
-              data-cell
-              class="cell-main"
-              :aria-current="store.selectedId === w.id ? 'true' : undefined"
-              @click="emit('select', w.id)"
-              @dblclick="switchTo(w.id)"
-              @keydown="onCellKey($event, w)"
-            >
-              <span class="tag" />
-              <span class="name">{{ w.name }}</span>
-              <span class="slips" aria-hidden="true">
-                <Favicon v-for="(t, i) in slips(w)" :key="t.id" :url="t.url" :icon="t.icon" :size="14" :style="{ zIndex: 3 - i }" />
-                <AppWindow v-if="windowOf(w.id) !== null && boundId !== w.id" class="elsewhere" aria-label="Open in another window" />
-              </span>
-              <span class="num count">{{ count(w) }}</span>
-            </button>
-            <button
-              v-if="boundId !== w.id"
-              class="icon-btn swap"
-              :aria-label="`Switch this window to ${w.name}`"
-              title="Switch this window (double-click)"
-              @click="switchTo(w.id)"
-            >
-              <ArrowRightLeft />
-            </button>
-          </li>
-          <li v-if="!g.items.length && g.folder" class="empty-shelf">Drag workspaces here</li>
-        </ul>
+        <div class="collapse" :class="{ closed: g.folder?.collapsed }">
+          <div>
+            <TransitionGroup tag="ul" name="row" class="items">
+              <li
+                v-for="w in g.items" :key="w.id"
+                class="item"
+                :class="{
+                  selected: store.selectedId === w.id,
+                  over: over === `ws:${w.id}`,
+                  lifting: dragging?.kind === 'workspace' && dragging.wsId === w.id,
+                }"
+                draggable="true"
+                @dragstart="startDrag($event, { kind: 'workspace', wsId: w.id })"
+                @dragend="endDrag(); over = null"
+                @dragover="dragOverItem($event, w)"
+                @dragleave="over = null"
+                @drop.stop="dropOnItem($event, w)"
+              >
+                <div v-if="store.renaming === w.id" class="nav-item">
+                  <span class="avatar" :style="{ '--c': COLORS[w.color % COLORS.length] }">{{ initial(w.name) }}</span>
+                  <InlineEdit :value="w.name" editing label="Workspace name"
+                    @save="(v) => call('updateWorkspace', w.id, { name: v })" @done="store.renaming = null" />
+                </div>
+                <button
+                  v-else data-item class="nav-item"
+                  :aria-current="store.selectedId === w.id ? 'page' : undefined"
+                  @click="emit('select', w.id)" @dblclick="switchTo(w.id)" @keydown="onItemKey($event, w)"
+                >
+                  <span class="avatar" :style="{ '--c': COLORS[w.color % COLORS.length] }">{{ initial(w.name) }}</span>
+                  <span class="label">{{ w.name }}</span>
+                  <span v-if="boundId === w.id" class="live" title="Open in this window" />
+                  <AppWindow v-else-if="windowOf(w.id) !== null" class="elsewhere" aria-label="Open in another window" />
+                  <span class="num count">{{ count(w) }}</span>
+                </button>
+                <button
+                  v-if="boundId !== w.id && store.renaming !== w.id" class="icon-btn swap"
+                  :aria-label="`Switch this window to ${w.name}`" title="Switch this window (double-click)"
+                  @click="switchTo(w.id)"
+                ><ArrowRightLeft /></button>
+              </li>
+            </TransitionGroup>
+            <p v-if="g.folder && !g.items.length" class="empty">Drag workspaces here</p>
+          </div>
+        </div>
       </section>
     </div>
 
-    <footer class="bottom">
-      <button class="btn ghost" @click="newWorkspace()"><Plus /> Workspace</button>
-      <button class="btn ghost" @click="newFolder"><FolderPlus /> Folder</button>
+    <footer class="foot">
+      <button class="nav-item" @click="newWorkspace()"><Plus class="ico" /><span class="label">New workspace</span><kbd>N</kbd></button>
+      <button class="nav-item" @click="newFolder"><FolderPlus class="ico" /><span class="label">New folder</span></button>
     </footer>
   </nav>
 </template>
 
 <style scoped>
-.rack {
+.side {
   display: flex; flex-direction: column;
   height: 100%; min-height: 0;
-  background: var(--rack);
-  border-right: 1px solid var(--rule);
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 0 8px;
 }
-.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 10px 16px; }
-.top-actions { display: flex; gap: 2px; }
-.mark { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: 0.06em; font-size: 12.5px; }
-.mark .plate {
-  width: 22px; height: 22px; display: grid; place-items: center;
-  background: var(--plate); color: var(--plate-ink);
-  border-radius: 4px; font: 800 13px/1 var(--mono);
-}
+.brand { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px 0 6px; }
+.logo { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); }
+.logo svg { width: 12px; height: 12px; fill: #fff; }
+.brand-name { font-weight: 600; font-size: 13px; letter-spacing: -0.01em; }
+.brand-actions { margin-left: auto; display: flex; gap: 2px; }
 
-.search {
-  margin: 0 10px 12px;
-  height: 34px; padding: 0 8px 0 10px;
+.nav-item {
+  position: relative;
+  width: 100%; height: 30px;
   display: flex; align-items: center; gap: 9px;
-  border: 1px solid var(--rule-hi);
+  padding: 0 8px;
   border-radius: var(--r);
-  background: var(--ground);
-  color: var(--text-3);
-  font-size: 12.5px;
-  transition: border-color 120ms;
-}
-.search:hover { border-color: var(--text-3); color: var(--text-2); }
-.search svg { width: 15px; height: 15px; }
-.search span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.shelves { flex: 1; overflow-y: auto; padding: 0 8px 12px; }
-.shelf { padding-top: 4px; border-radius: var(--r); }
-.shelf + .shelf { margin-top: 10px; }
-.shelf.over { background: color-mix(in oklab, var(--plate) 8%, transparent); outline: 1px dashed var(--plate); }
-
-.shelf-label {
-  display: flex; align-items: center; gap: 4px;
-  height: 28px; padding: 0 10px 0 0;
-  margin-bottom: 6px;
-}
-.fold {
-  flex: 0 1 auto; min-width: 0; margin-right: auto;
-  display: flex; align-items: center; gap: 6px;
-  height: 20px; padding: 0 8px 0 4px;
-  border: 1px solid var(--rule-hi); border-radius: var(--r-sm);
-  background: var(--cell);
-  text-transform: uppercase; letter-spacing: 0.08em;
-  font-size: 11px; font-weight: 600; color: var(--text-2);
+  color: var(--text-2);
+  font-weight: 500;
   text-align: left;
+  transition: background var(--fast), color var(--fast);
 }
-.chev { width: 13px; height: 13px; flex: none; transition: transform 160ms var(--ease); }
-.fold[aria-expanded='true'] .chev { transform: rotate(90deg); }
-.shelf-actions { display: flex; opacity: 0; transition: opacity 100ms; }
-.shelf-label:hover .shelf-actions, .shelf-label:focus-within .shelf-actions { opacity: 1; }
-.shelf-actions .icon-btn { width: 22px; height: 22px; }
-.folder-count { width: 3ch; text-align: right; margin-left: 4px; }
-.shelf-actions svg { width: 13px; height: 13px; }
+button.nav-item:hover { background: var(--hover); color: var(--text); }
+.nav-item .ico { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+.nav-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search { margin-bottom: 8px; }
+.keys { display: flex; gap: 3px; opacity: 0.8; }
 
-.cells {
-  list-style: none; margin: 0; padding: 0;
-  border: 1px solid var(--rule); border-radius: var(--r);
-  background: var(--ground);
-  overflow: hidden;
+.scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px 12px; }
+.group { border-radius: var(--r); transition: background var(--fast); }
+.group + .group { margin-top: 12px; }
+.group.over { background: var(--accent-soft); }
+.group-head { display: flex; align-items: center; height: 28px; padding: 0 2px 0 8px; }
+.group-toggle {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0;
+  height: 22px; padding: 0 4px 0 0; margin-right: auto;
+  font-size: 12px; font-weight: 500; color: var(--text-3);
+  border-radius: 4px; transition: color var(--fast);
 }
-.cell { position: relative; display: flex; align-items: center; }
-.cell + .cell { border-top: 1px solid var(--rule); }
-.cell-main {
-  flex: 1; min-width: 0;
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto 3ch;
-  align-items: center; column-gap: 10px;
-  height: 38px; padding: 0 10px;
-  text-align: left;
-  transition: background 100ms;
-}
-.cell:hover .cell-main { background: var(--cell); }
-.cell.selected .cell-main { background: var(--cell-hi); box-shadow: inset 2px 0 0 var(--text-3); }
-.cell-main::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(3ch + 20px); border-left: 1px solid var(--rule); }
-.cell.here .cell-main::after { border-color: color-mix(in oklab, var(--plate-ink) 25%, var(--plate)); }
-.tag { width: 8px; height: 8px; border-radius: 2px; background: var(--tag); }
-.name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fold-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cell-main:not(button) { grid-template-columns: 8px minmax(0, 1fr); }
-.count { text-align: right; padding-left: 10px; }
-.cell-empty .name { color: var(--text-3); }
-.cell-empty .count { opacity: 0.6; }
+button.group-toggle:hover { color: var(--text-2); }
+.group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { width: 12px; height: 12px; flex: none; transform: rotate(90deg); transition: transform var(--med) var(--ease); }
+.group-toggle[aria-expanded='false'] .chev { transform: none; }
+.group-actions { display: flex; opacity: 0; transition: opacity var(--fast); }
+.group-head:hover .group-actions, .group-head:focus-within .group-actions { opacity: 1; }
+.group-actions .icon-btn { width: 22px; height: 22px; }
+.group-actions svg { width: 13px; height: 13px; }
 
-/* The cubby this window holds wears the enamel plate. */
-.cell.here .cell-main { background: var(--plate); color: var(--plate-ink); }
-.cell.here .count { color: color-mix(in oklab, var(--plate-ink) 70%, var(--plate)); }
-.cell.here .tag { background: var(--plate-ink); box-shadow: none; }
-
-.slips { display: flex; padding-right: 2px; }
-.slips :deep(.fav) { margin-left: -4px; outline: 1.5px solid var(--ground); position: relative; transform: rotate(-4deg); }
-.slips :deep(.fav:nth-child(2)) { transform: translateY(-1px) rotate(3deg); }
-.slips :deep(.fav:nth-child(3)) { transform: rotate(-1deg); }
-.cell:hover .slips :deep(.fav), .cell.selected .slips :deep(.fav) { outline-color: var(--cell-hi); }
-.cell.here .slips :deep(.fav) { outline-color: var(--plate); }
-.elsewhere { width: 13px; height: 13px; color: var(--text-3); margin-left: 6px; align-self: center; }
-
+.items { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.item { position: relative; }
+.item.selected .nav-item { background: var(--active); color: var(--text); }
+.item.over .nav-item { box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.item.lifting { opacity: 0.4; }
+.count { min-width: 2ch; text-align: right; transition: opacity var(--fast); }
+.live { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--green) 20%, transparent); }
+.elsewhere { width: 13px; height: 13px; color: var(--text-3); flex: none; }
 .swap {
-  position: absolute; right: calc(3ch + 26px);
-  opacity: 0; background: var(--cell-hi);
-  transition: opacity 100ms;
+  position: absolute; right: 2px; top: 2px;
+  opacity: 0; transform: translateX(4px);
+  transition: opacity var(--fast), transform var(--med) var(--ease), background var(--fast), color var(--fast);
 }
-.cell:hover .swap, .swap:focus-visible { opacity: 1; }
-.cell:hover .slips { visibility: hidden; }
+.item:hover .swap, .swap:focus-visible { opacity: 1; transform: none; }
+.item:hover .count { opacity: 0; }
+.empty { margin: 2px 0 4px; padding: 6px 8px; font-size: 12px; color: var(--text-3); }
 
-.cell.over .cell-main { outline: 2px solid var(--plate); outline-offset: -2px; }
-.cell.lifting { opacity: 0.4; }
-.empty-shelf { padding: 8px 12px; font-size: 12px; color: var(--text-3); }
-
-.bottom { display: flex; gap: 4px; padding: 8px; border-top: 1px solid var(--rule); }
-.bottom .btn { flex: 1; justify-content: center; }
+.foot { padding: 8px 0; border-top: 1px solid var(--border); display: grid; gap: 1px; }
+.foot kbd { opacity: 0; transition: opacity var(--fast); }
+.foot .nav-item:hover kbd { opacity: 1; }
 </style>

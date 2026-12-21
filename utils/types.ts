@@ -57,4 +57,4 @@ export interface Snapshot {
 /** windowId -> workspaceId, lives in storage.session (gone on browser restart). */
 export type Bindings = Record<string, string>;
 
-export const COLORS = ['#e9c54a', '#e8693f', '#3fb6a8', '#6a95f0', '#a885ea', '#82c46e', '#e27fae', '#c9a77a'];
+export const COLORS = ['#6b77ec', '#26b5ce', '#4cb782', '#e2b93b', '#f2994a', '#ec6a5e', '#b483f5', '#95a2b3'];

@@ -125,33 +125,36 @@ const label = (c: { name?: string; description?: string }) =>
   padding: 0; border: 0; background: none; color: var(--text);
   width: min(560px, calc(100vw - 20px));
   max-height: calc(100vh - 40px);
+  transition: opacity var(--fast) var(--ease), transform var(--med) var(--ease), display var(--med) allow-discrete, overlay var(--med) allow-discrete;
 }
-.settings::backdrop { background: rgb(5 10 8 / 0.55); }
-.settings[open] .box { animation: rise 200ms var(--ease); }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-.box { background: var(--cell); border: 1px solid var(--rule-hi); border-radius: 10px; box-shadow: var(--shadow-lg); padding: 6px 22px 22px; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 4px; }
-h2 { margin: 0; font-size: 17px; font-weight: 640; }
+@starting-style { .settings[open] { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.settings::backdrop { background: rgb(0 0 0 / 0.45); transition: opacity var(--med), display var(--med) allow-discrete, overlay var(--med) allow-discrete; }
+@starting-style { .settings[open]::backdrop { opacity: 0; } }
+.box { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow-pop); padding: 4px 20px 20px; }
+header { display: flex; align-items: center; justify-content: space-between; height: 52px; margin: 0 -20px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--border); }
+h2 { margin: 0; font-size: 14px; font-weight: 600; }
 section { padding: 18px 0 2px; }
-section + section { border-top: 1px solid var(--rule); margin-top: 16px; }
-h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+section + section { border-top: 1px solid var(--border); margin-top: 16px; }
+h3 { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--text); }
 .note { color: var(--text-3); margin: 8px 0; font-size: 12.5px; max-width: 60ch; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--ground); border: 1px solid var(--rule-hi); border-radius: var(--r); }
-.seg button { height: 26px; padding: 0 14px; border-radius: var(--r-sm); color: var(--text-2); font-weight: 500; font-size: 12.5px; }
-.seg button[aria-checked='true'] { background: var(--plate); color: var(--plate-ink); }
+.seg { position: relative; display: inline-flex; padding: 2px; gap: 2px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.seg button { height: 26px; padding: 0 14px; border-radius: 6px; color: var(--text-2); font-weight: 500; font-size: 12.5px; transition: background var(--fast), color var(--fast), box-shadow var(--fast); }
+.seg button:hover { color: var(--text); }
+.seg button[aria-checked='true'] { background: var(--surface-2); color: var(--text); box-shadow: 0 0 0 1px var(--border-2), 0 1px 2px rgb(0 0 0 / 0.2); }
 
-.keys { display: grid; grid-template-columns: 1fr auto; gap: 7px 16px; margin: 0 0 14px; font-size: 12.5px; }
+.keys { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 0 0 14px; font-size: 12.5px; }
 .keys dt { color: var(--text-2); }
 .keys dd { margin: 0; text-align: right; color: var(--text-3); }
 .unset { font-style: italic; }
 
-.snaps { list-style: none; margin: 12px 0 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r); max-height: 190px; overflow-y: auto; }
-.snaps li { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; font-size: 12.5px; }
-.snaps li + li { border-top: 1px solid var(--rule); }
+.snaps { list-style: none; margin: 12px 0 0; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-lg); max-height: 196px; overflow-y: auto; }
+.snaps li { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 4px 0 8px; border-radius: var(--r); font-size: 12.5px; transition: background var(--fast); }
+.snaps li:hover { background: var(--hover); }
 .snaps svg { width: 14px; height: 14px; color: var(--text-3); flex: none; }
-.when { font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.when { font-variant-numeric: tabular-nums; }
 .why { flex: 1; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.snaps .btn { height: 26px; }
+.snaps .btn { height: 24px; opacity: 0; transition: opacity var(--fast); }
+.snaps li:hover .btn, .snaps .btn:focus-visible { opacity: 1; }
 </style>
