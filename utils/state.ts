@@ -12,7 +12,7 @@ export const emptyState = (): State => ({
   folders: [],
   favorites: [],
   recents: [],
-  theme: 'system',
+  theme: 'dark',
 });
 
 export function newWorkspace(name: string, color: number, tabs: Link[] = []): Workspace {

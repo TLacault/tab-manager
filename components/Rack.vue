@@ -159,6 +159,7 @@ function dropOnFolder(e: DragEvent, folderId: string | null) {
             :key="w.id"
             class="cell"
             :class="{
+              'cell-empty': !count(w) && !w.collections.some((c) => c.links.length),
               selected: store.selectedId === w.id,
               here: boundId === w.id,
               over: over === `ws:${w.id}`,
@@ -236,7 +237,6 @@ function dropOnFolder(e: DragEvent, folderId: string | null) {
   width: 22px; height: 22px; display: grid; place-items: center;
   background: var(--plate); color: var(--plate-ink);
   border-radius: 4px; font: 800 13px/1 var(--mono);
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
 }
 
 .search {
@@ -261,13 +261,15 @@ function dropOnFolder(e: DragEvent, folderId: string | null) {
 
 .shelf-label {
   display: flex; align-items: center; gap: 4px;
-  height: 28px; padding: 0 10px 0 4px;
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: 4px;
+  height: 28px; padding: 0 10px 0 0;
+  margin-bottom: 6px;
 }
 .fold {
-  flex: 1; min-width: 0;
+  flex: 0 1 auto; min-width: 0; margin-right: auto;
   display: flex; align-items: center; gap: 6px;
+  height: 20px; padding: 0 8px 0 4px;
+  border: 1px solid var(--rule-hi); border-radius: var(--r-sm);
+  background: var(--cell);
   text-transform: uppercase; letter-spacing: 0.08em;
   font-size: 11px; font-weight: 600; color: var(--text-2);
   text-align: left;
@@ -280,43 +282,50 @@ function dropOnFolder(e: DragEvent, folderId: string | null) {
 .folder-count { width: 3ch; text-align: right; margin-left: 4px; }
 .shelf-actions svg { width: 13px; height: 13px; }
 
-.cells { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.cell { position: relative; display: flex; align-items: center; border-radius: var(--r); }
+.cells {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--rule); border-radius: var(--r);
+  background: var(--ground);
+  overflow: hidden;
+}
+.cell { position: relative; display: flex; align-items: center; }
+.cell + .cell { border-top: 1px solid var(--rule); }
 .cell-main {
   flex: 1; min-width: 0;
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto 3ch;
   align-items: center; column-gap: 10px;
-  height: 36px; padding: 0 10px;
-  border-radius: var(--r);
-  border: 1px solid transparent;
+  height: 38px; padding: 0 10px;
   text-align: left;
   transition: background 100ms;
 }
 .cell:hover .cell-main { background: var(--cell); }
-.cell.selected .cell-main { background: var(--cell-hi); border-color: var(--rule-hi); }
-.tag { width: 8px; height: 8px; border-radius: 2px; background: var(--tag); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.2); }
+.cell.selected .cell-main { background: var(--cell-hi); box-shadow: inset 2px 0 0 var(--text-3); }
+.cell-main::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(3ch + 20px); border-left: 1px solid var(--rule); }
+.cell.here .cell-main::after { border-color: color-mix(in oklab, var(--plate-ink) 25%, var(--plate)); }
+.tag { width: 8px; height: 8px; border-radius: 2px; background: var(--tag); }
 .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fold-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cell-main:not(button) { grid-template-columns: 8px minmax(0, 1fr); }
-.count { text-align: right; }
+.count { text-align: right; padding-left: 10px; }
+.cell-empty .name { color: var(--text-3); }
+.cell-empty .count { opacity: 0.6; }
 
 /* The cubby this window holds wears the enamel plate. */
-.cell.here .cell-main {
-  background: var(--plate); color: var(--plate-ink); border-color: var(--plate);
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.16);
-}
+.cell.here .cell-main { background: var(--plate); color: var(--plate-ink); }
 .cell.here .count { color: color-mix(in oklab, var(--plate-ink) 70%, var(--plate)); }
 .cell.here .tag { background: var(--plate-ink); box-shadow: none; }
 
 .slips { display: flex; padding-right: 2px; }
-.slips :deep(.fav) { margin-left: -5px; outline: 1.5px solid var(--rack); position: relative; }
+.slips :deep(.fav) { margin-left: -4px; outline: 1.5px solid var(--ground); position: relative; transform: rotate(-4deg); }
+.slips :deep(.fav:nth-child(2)) { transform: translateY(-1px) rotate(3deg); }
+.slips :deep(.fav:nth-child(3)) { transform: rotate(-1deg); }
 .cell:hover .slips :deep(.fav), .cell.selected .slips :deep(.fav) { outline-color: var(--cell-hi); }
 .cell.here .slips :deep(.fav) { outline-color: var(--plate); }
 .elsewhere { width: 13px; height: 13px; color: var(--text-3); margin-left: 6px; align-self: center; }
 
 .swap {
-  position: absolute; right: 38px;
+  position: absolute; right: calc(3ch + 26px);
   opacity: 0; background: var(--cell-hi);
   transition: opacity 100ms;
 }

@@ -3,7 +3,6 @@
 [![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
 [![Firefox](https://img.shields.io/badge/Firefox-142%2B-FF7139?logo=firefoxbrowser&logoColor=white)](https://extensionworkshop.com/)
 [![WXT + Vue 3](https://img.shields.io/badge/WXT-Vue%203-42b883?logo=vuedotjs&logoColor=white)](https://wxt.dev)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 One window, one project. A workspace holds a project's tabs and the links you keep coming back to.
 Switch workspace and the window's tabs swap in one move; everything you open or close is saved as you go.

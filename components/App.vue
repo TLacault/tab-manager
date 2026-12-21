@@ -143,7 +143,7 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 .welcome .plate {
   width: 44px; height: 44px; display: grid; place-items: center;
   background: var(--plate); color: var(--plate-ink); border-radius: 7px;
-  font: 800 24px/1 var(--mono); box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.18);
+  font: 800 24px/1 var(--mono);
   animation: stamp 420ms var(--ease) both;
 }
 @keyframes stamp { from { transform: translateY(-10px) rotate(-6deg); opacity: 0; } }

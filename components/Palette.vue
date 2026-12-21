@@ -197,7 +197,7 @@ function onKey(e: KeyboardEvent) {
 }
 .item[aria-selected='true'] { background: var(--cell-press); }
 .item[aria-selected='true'] .enter { opacity: 1; }
-.swatch { width: 16px; height: 16px; border-radius: 3px; flex: none; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2); }
+.swatch { width: 16px; height: 16px; border-radius: 3px; flex: none; }
 .swatch.action { background: var(--rule-hi); width: 6px; height: 6px; margin: 0 5px; border-radius: 50%; box-shadow: none; }
 .title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub { flex: 1 1 0; min-width: 0; color: var(--text-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

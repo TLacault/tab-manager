@@ -121,12 +121,14 @@ const clearOver = (e: DragEvent) => {
   <article class="ws" :style="{ '--tag': COLORS[ws.color % COLORS.length] }">
     <header class="head">
       <button v-if="narrow" class="icon-btn back" aria-label="All workspaces" @click="emit('back')"><ArrowLeft /></button>
-      <button class="tag" :aria-label="`Colour of ${ws.name}. Click to change.`" title="Change colour" @click="cycleColor" />
       <div class="titles">
         <h1>
           <InlineEdit v-if="editingTitle || store.renaming === ws.id" :value="ws.name" editing label="Workspace name"
             @save="(v) => call('updateWorkspace', ws.id, { name: v })" @done="editingTitle = false; store.renaming = null" />
-          <button v-else class="title-btn" title="Rename" @click="editingTitle = true">{{ ws.name }}</button>
+          <span v-else class="name-plate">
+            <button class="title-btn" title="Rename" @click="editingTitle = true">{{ ws.name }}</button>
+            <button class="swatch" :aria-label="`Colour of ${ws.name}. Click to change.`" title="Change colour" @click="cycleColor" />
+          </span>
         </h1>
         <p class="meta">
           <span :class="{ live: here }">{{ status }}</span>
@@ -241,23 +243,29 @@ const clearOver = (e: DragEvent) => {
 
 <style scoped>
 .ws { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
+/* Switching is a hinge, not a float: two frames, 90ms each. */
+.head, .body { animation: step-in 180ms var(--step) both; }
+.body { animation-delay: 60ms; }
+@keyframes step-in { from { transform: translateX(10px); opacity: 0; } }
 
 .head {
   display: flex; align-items: center; gap: 14px;
   padding: 18px 24px 16px;
   border-bottom: 1px solid var(--rule);
 }
-.tag {
-  width: 14px; height: 36px; flex: none;
-  border-radius: 3px; background: var(--tag);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
-  transition: transform 160ms var(--ease);
+.name-plate {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%;
+  background: var(--tag); color: var(--plate-ink);
+  padding: 3px 6px 3px 12px; border-radius: var(--r-sm);
 }
-.tag:hover { transform: scaleY(1.08); }
+.swatch { width: 16px; height: 16px; flex: none; border-radius: 3px; border: 1.5px solid color-mix(in oklab, var(--plate-ink) 55%, transparent); }
+.swatch:hover { background: color-mix(in oklab, var(--plate-ink) 15%, transparent); }
 .titles { flex: 1; min-width: 0; }
 h1 { margin: 0; font-size: 20px; font-weight: 640; letter-spacing: -0.015em; line-height: 1.2; display: flex; }
 .title-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-weight: inherit; border-radius: var(--r-sm); }
-.title-btn:hover { text-decoration: underline; text-decoration-color: var(--rule-hi); text-underline-offset: 4px; }
+.title-btn:hover { text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--plate-ink) 40%, transparent); text-underline-offset: 4px; }
+.title-btn:focus-visible { outline-color: var(--plate-ink); }
+.meta { padding-left: 1px; }
 .meta { margin: 3px 0 0; display: flex; gap: 10px; color: var(--text-3); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
 .meta .live { color: var(--ok); }
 .meta .live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin: 0 6px 1px 0; }
@@ -322,7 +330,6 @@ h1 { margin: 0; font-size: 20px; font-weight: 640; letter-spacing: -0.015em; lin
   .head-actions:not(:has(.btn)) { margin-left: auto; }
   .head-actions .btn.primary { flex: 1; justify-content: center; }
   .head-actions .more { margin-left: auto; }
-  .tag { height: 28px; width: 10px; }
   h1 { font-size: 17px; }
   .body { padding: 12px 10px 32px; }
 }
