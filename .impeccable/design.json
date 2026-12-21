@@ -1,0 +1,781 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T00:49:09+00:00",
+  "title": "Design System: YATM",
+  "extensions": {
+    "colorMeta": {
+      "plate": {
+        "role": "primary",
+        "displayName": "Enamel Plate Yellow",
+        "canonical": "oklch(83.3% 0.143 92.5)",
+        "tonalRamp": [
+          "oklch(15% 0.143 92.5)",
+          "oklch(25% 0.143 92.5)",
+          "oklch(38% 0.143 92.5)",
+          "oklch(50% 0.143 92.5)",
+          "oklch(62% 0.143 92.5)",
+          "oklch(74% 0.143 92.5)",
+          "oklch(85% 0.143 92.5)",
+          "oklch(95% 0.143 92.5)"
+        ]
+      },
+      "plate-hi": {
+        "role": "primary",
+        "displayName": "Plate Hover",
+        "canonical": "oklch(87.4% 0.131 93.9)",
+        "tonalRamp": [
+          "oklch(15% 0.131 93.9)",
+          "oklch(25% 0.131 93.9)",
+          "oklch(38% 0.131 93.9)",
+          "oklch(50% 0.131 93.9)",
+          "oklch(62% 0.131 93.9)",
+          "oklch(74% 0.131 93.9)",
+          "oklch(85% 0.131 93.9)",
+          "oklch(95% 0.131 93.9)"
+        ]
+      },
+      "plate-ink": {
+        "role": "primary",
+        "displayName": "Plate Ink",
+        "canonical": "oklch(20.6% 0.033 94.6)",
+        "tonalRamp": [
+          "oklch(15% 0.033 94.6)",
+          "oklch(25% 0.033 94.6)",
+          "oklch(38% 0.033 94.6)",
+          "oklch(50% 0.033 94.6)",
+          "oklch(62% 0.033 94.6)",
+          "oklch(74% 0.033 94.6)",
+          "oklch(85% 0.033 94.6)",
+          "oklch(95% 0.033 94.6)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Frame Ground",
+        "canonical": "oklch(20.1% 0.012 167.2)",
+        "tonalRamp": [
+          "oklch(15% 0.012 167.2)",
+          "oklch(25% 0.012 167.2)",
+          "oklch(38% 0.012 167.2)",
+          "oklch(50% 0.012 167.2)",
+          "oklch(62% 0.012 167.2)",
+          "oklch(74% 0.012 167.2)",
+          "oklch(85% 0.012 167.2)",
+          "oklch(95% 0.012 167.2)"
+        ]
+      },
+      "rack": {
+        "role": "neutral",
+        "displayName": "Rack Lacquer",
+        "canonical": "oklch(22.2% 0.013 170.2)",
+        "tonalRamp": [
+          "oklch(15% 0.013 170.2)",
+          "oklch(25% 0.013 170.2)",
+          "oklch(38% 0.013 170.2)",
+          "oklch(50% 0.013 170.2)",
+          "oklch(62% 0.013 170.2)",
+          "oklch(74% 0.013 170.2)",
+          "oklch(85% 0.013 170.2)",
+          "oklch(95% 0.013 170.2)"
+        ]
+      },
+      "cell": {
+        "role": "neutral",
+        "displayName": "Cell",
+        "canonical": "oklch(25.3% 0.016 168.7)",
+        "tonalRamp": [
+          "oklch(15% 0.016 168.7)",
+          "oklch(25% 0.016 168.7)",
+          "oklch(38% 0.016 168.7)",
+          "oklch(50% 0.016 168.7)",
+          "oklch(62% 0.016 168.7)",
+          "oklch(74% 0.016 168.7)",
+          "oklch(85% 0.016 168.7)",
+          "oklch(95% 0.016 168.7)"
+        ]
+      },
+      "cell-hi": {
+        "role": "neutral",
+        "displayName": "Cell Lit",
+        "canonical": "oklch(28.8% 0.019 167.7)",
+        "tonalRamp": [
+          "oklch(15% 0.019 167.7)",
+          "oklch(25% 0.019 167.7)",
+          "oklch(38% 0.019 167.7)",
+          "oklch(50% 0.019 167.7)",
+          "oklch(62% 0.019 167.7)",
+          "oklch(74% 0.019 167.7)",
+          "oklch(85% 0.019 167.7)",
+          "oklch(95% 0.019 167.7)"
+        ]
+      },
+      "cell-press": {
+        "role": "neutral",
+        "displayName": "Cell Pressed",
+        "canonical": "oklch(31.8% 0.021 166.9)",
+        "tonalRamp": [
+          "oklch(15% 0.021 166.9)",
+          "oklch(25% 0.021 166.9)",
+          "oklch(38% 0.021 166.9)",
+          "oklch(50% 0.021 166.9)",
+          "oklch(62% 0.021 166.9)",
+          "oklch(74% 0.021 166.9)",
+          "oklch(85% 0.021 166.9)",
+          "oklch(95% 0.021 166.9)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "oklch(32.6% 0.021 171.2)",
+        "tonalRamp": [
+          "oklch(15% 0.021 171.2)",
+          "oklch(25% 0.021 171.2)",
+          "oklch(38% 0.021 171.2)",
+          "oklch(50% 0.021 171.2)",
+          "oklch(62% 0.021 171.2)",
+          "oklch(74% 0.021 171.2)",
+          "oklch(85% 0.021 171.2)",
+          "oklch(95% 0.021 171.2)"
+        ]
+      },
+      "rule-hi": {
+        "role": "neutral",
+        "displayName": "Rule Raised",
+        "canonical": "oklch(39.6% 0.025 168.1)",
+        "tonalRamp": [
+          "oklch(15% 0.025 168.1)",
+          "oklch(25% 0.025 168.1)",
+          "oklch(38% 0.025 168.1)",
+          "oklch(50% 0.025 168.1)",
+          "oklch(62% 0.025 168.1)",
+          "oklch(74% 0.025 168.1)",
+          "oklch(85% 0.025 168.1)",
+          "oklch(95% 0.025 168.1)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(94.1% 0.009 134.9)",
+        "tonalRamp": [
+          "oklch(15% 0.009 134.9)",
+          "oklch(25% 0.009 134.9)",
+          "oklch(38% 0.009 134.9)",
+          "oklch(50% 0.009 134.9)",
+          "oklch(62% 0.009 134.9)",
+          "oklch(74% 0.009 134.9)",
+          "oklch(85% 0.009 134.9)",
+          "oklch(95% 0.009 134.9)"
+        ]
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Ink Second",
+        "canonical": "oklch(78.4% 0.016 160.5)",
+        "tonalRamp": [
+          "oklch(15% 0.016 160.5)",
+          "oklch(25% 0.016 160.5)",
+          "oklch(38% 0.016 160.5)",
+          "oklch(50% 0.016 160.5)",
+          "oklch(62% 0.016 160.5)",
+          "oklch(74% 0.016 160.5)",
+          "oklch(85% 0.016 160.5)",
+          "oklch(95% 0.016 160.5)"
+        ]
+      },
+      "text-3": {
+        "role": "neutral",
+        "displayName": "Ink Third",
+        "canonical": "oklch(66.6% 0.019 164.4)",
+        "tonalRamp": [
+          "oklch(15% 0.019 164.4)",
+          "oklch(25% 0.019 164.4)",
+          "oklch(38% 0.019 164.4)",
+          "oklch(50% 0.019 164.4)",
+          "oklch(62% 0.019 164.4)",
+          "oklch(74% 0.019 164.4)",
+          "oklch(85% 0.019 164.4)",
+          "oklch(95% 0.019 164.4)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Signal Vermilion",
+        "canonical": "oklch(70.9% 0.152 35.3)",
+        "tonalRamp": [
+          "oklch(15% 0.152 35.3)",
+          "oklch(25% 0.152 35.3)",
+          "oklch(38% 0.152 35.3)",
+          "oklch(50% 0.152 35.3)",
+          "oklch(62% 0.152 35.3)",
+          "oklch(74% 0.152 35.3)",
+          "oklch(85% 0.152 35.3)",
+          "oklch(95% 0.152 35.3)"
+        ]
+      },
+      "ok": {
+        "role": "tertiary",
+        "displayName": "Live Teal",
+        "canonical": "oklch(75.4% 0.099 182.9)",
+        "tonalRamp": [
+          "oklch(15% 0.099 182.9)",
+          "oklch(25% 0.099 182.9)",
+          "oklch(38% 0.099 182.9)",
+          "oklch(50% 0.099 182.9)",
+          "oklch(62% 0.099 182.9)",
+          "oklch(74% 0.099 182.9)",
+          "oklch(85% 0.099 182.9)",
+          "oklch(95% 0.099 182.9)"
+        ]
+      },
+      "light-ground": {
+        "role": "neutral",
+        "displayName": "Frame Ground (light)",
+        "canonical": "oklch(93.9% 0.009 128.6)",
+        "tonalRamp": [
+          "oklch(15% 0.009 128.6)",
+          "oklch(25% 0.009 128.6)",
+          "oklch(38% 0.009 128.6)",
+          "oklch(50% 0.009 128.6)",
+          "oklch(62% 0.009 128.6)",
+          "oklch(74% 0.009 128.6)",
+          "oklch(85% 0.009 128.6)",
+          "oklch(95% 0.009 128.6)"
+        ]
+      },
+      "light-rack": {
+        "role": "neutral",
+        "displayName": "Rack Lacquer (light)",
+        "canonical": "oklch(91.3% 0.012 133.4)",
+        "tonalRamp": [
+          "oklch(15% 0.012 133.4)",
+          "oklch(25% 0.012 133.4)",
+          "oklch(38% 0.012 133.4)",
+          "oklch(50% 0.012 133.4)",
+          "oklch(62% 0.012 133.4)",
+          "oklch(74% 0.012 133.4)",
+          "oklch(85% 0.012 133.4)",
+          "oklch(95% 0.012 133.4)"
+        ]
+      },
+      "light-cell": {
+        "role": "neutral",
+        "displayName": "Cell (light)",
+        "canonical": "oklch(97.8% 0.004 121.6)",
+        "tonalRamp": [
+          "oklch(15% 0.004 121.6)",
+          "oklch(25% 0.004 121.6)",
+          "oklch(38% 0.004 121.6)",
+          "oklch(50% 0.004 121.6)",
+          "oklch(62% 0.004 121.6)",
+          "oklch(74% 0.004 121.6)",
+          "oklch(85% 0.004 121.6)",
+          "oklch(95% 0.004 121.6)"
+        ]
+      },
+      "light-cell-hi": {
+        "role": "neutral",
+        "displayName": "Cell Lit (light)",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(25% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(50% 0.000 89.9)",
+          "oklch(62% 0.000 89.9)",
+          "oklch(74% 0.000 89.9)",
+          "oklch(85% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ]
+      },
+      "light-cell-press": {
+        "role": "neutral",
+        "displayName": "Cell Pressed (light)",
+        "canonical": "oklch(95.4% 0.010 125.7)",
+        "tonalRamp": [
+          "oklch(15% 0.010 125.7)",
+          "oklch(25% 0.010 125.7)",
+          "oklch(38% 0.010 125.7)",
+          "oklch(50% 0.010 125.7)",
+          "oklch(62% 0.010 125.7)",
+          "oklch(74% 0.010 125.7)",
+          "oklch(85% 0.010 125.7)",
+          "oklch(95% 0.010 125.7)"
+        ]
+      },
+      "light-rule": {
+        "role": "neutral",
+        "displayName": "Rule (light)",
+        "canonical": "oklch(85.8% 0.015 142.2)",
+        "tonalRamp": [
+          "oklch(15% 0.015 142.2)",
+          "oklch(25% 0.015 142.2)",
+          "oklch(38% 0.015 142.2)",
+          "oklch(50% 0.015 142.2)",
+          "oklch(62% 0.015 142.2)",
+          "oklch(74% 0.015 142.2)",
+          "oklch(85% 0.015 142.2)",
+          "oklch(95% 0.015 142.2)"
+        ]
+      },
+      "light-rule-hi": {
+        "role": "neutral",
+        "displayName": "Rule Raised (light)",
+        "canonical": "oklch(79.0% 0.020 145.4)",
+        "tonalRamp": [
+          "oklch(15% 0.020 145.4)",
+          "oklch(25% 0.020 145.4)",
+          "oklch(38% 0.020 145.4)",
+          "oklch(50% 0.020 145.4)",
+          "oklch(62% 0.020 145.4)",
+          "oklch(74% 0.020 145.4)",
+          "oklch(85% 0.020 145.4)",
+          "oklch(95% 0.020 145.4)"
+        ]
+      },
+      "light-text": {
+        "role": "neutral",
+        "displayName": "Ink (light)",
+        "canonical": "oklch(23.2% 0.017 163.0)",
+        "tonalRamp": [
+          "oklch(15% 0.017 163.0)",
+          "oklch(25% 0.017 163.0)",
+          "oklch(38% 0.017 163.0)",
+          "oklch(50% 0.017 163.0)",
+          "oklch(62% 0.017 163.0)",
+          "oklch(74% 0.017 163.0)",
+          "oklch(85% 0.017 163.0)",
+          "oklch(95% 0.017 163.0)"
+        ]
+      },
+      "light-text-2": {
+        "role": "neutral",
+        "displayName": "Ink Second (light)",
+        "canonical": "oklch(41.8% 0.020 161.9)",
+        "tonalRamp": [
+          "oklch(15% 0.020 161.9)",
+          "oklch(25% 0.020 161.9)",
+          "oklch(38% 0.020 161.9)",
+          "oklch(50% 0.020 161.9)",
+          "oklch(62% 0.020 161.9)",
+          "oklch(74% 0.020 161.9)",
+          "oklch(85% 0.020 161.9)",
+          "oklch(95% 0.020 161.9)"
+        ]
+      },
+      "light-text-3": {
+        "role": "neutral",
+        "displayName": "Ink Third (light)",
+        "canonical": "oklch(51.0% 0.020 164.1)",
+        "tonalRamp": [
+          "oklch(15% 0.020 164.1)",
+          "oklch(25% 0.020 164.1)",
+          "oklch(38% 0.020 164.1)",
+          "oklch(50% 0.020 164.1)",
+          "oklch(62% 0.020 164.1)",
+          "oklch(74% 0.020 164.1)",
+          "oklch(85% 0.020 164.1)",
+          "oklch(95% 0.020 164.1)"
+        ]
+      },
+      "light-plate": {
+        "role": "primary",
+        "displayName": "Enamel Plate Yellow (light)",
+        "canonical": "oklch(80.1% 0.151 90.6)",
+        "tonalRamp": [
+          "oklch(15% 0.151 90.6)",
+          "oklch(25% 0.151 90.6)",
+          "oklch(38% 0.151 90.6)",
+          "oklch(50% 0.151 90.6)",
+          "oklch(62% 0.151 90.6)",
+          "oklch(74% 0.151 90.6)",
+          "oklch(85% 0.151 90.6)",
+          "oklch(95% 0.151 90.6)"
+        ]
+      },
+      "light-plate-hi": {
+        "role": "primary",
+        "displayName": "Plate Hover (light)",
+        "canonical": "oklch(83.7% 0.148 92.1)",
+        "tonalRamp": [
+          "oklch(15% 0.148 92.1)",
+          "oklch(25% 0.148 92.1)",
+          "oklch(38% 0.148 92.1)",
+          "oklch(50% 0.148 92.1)",
+          "oklch(62% 0.148 92.1)",
+          "oklch(74% 0.148 92.1)",
+          "oklch(85% 0.148 92.1)",
+          "oklch(95% 0.148 92.1)"
+        ]
+      },
+      "light-danger": {
+        "role": "tertiary",
+        "displayName": "Signal Vermilion (light)",
+        "canonical": "oklch(53.7% 0.162 35.7)",
+        "tonalRamp": [
+          "oklch(15% 0.160 35.7)",
+          "oklch(25% 0.160 35.7)",
+          "oklch(38% 0.160 35.7)",
+          "oklch(50% 0.160 35.7)",
+          "oklch(62% 0.160 35.7)",
+          "oklch(74% 0.160 35.7)",
+          "oklch(85% 0.160 35.7)",
+          "oklch(95% 0.160 35.7)"
+        ]
+      },
+      "light-ok": {
+        "role": "tertiary",
+        "displayName": "Live Teal (light)",
+        "canonical": "oklch(54.0% 0.087 182.6)",
+        "tonalRamp": [
+          "oklch(15% 0.087 182.6)",
+          "oklch(25% 0.087 182.6)",
+          "oklch(38% 0.087 182.6)",
+          "oklch(50% 0.087 182.6)",
+          "oklch(62% 0.087 182.6)",
+          "oklch(74% 0.087 182.6)",
+          "oklch(85% 0.087 182.6)",
+          "oklch(95% 0.087 182.6)"
+        ]
+      },
+      "enamel-yellow": {
+        "role": "secondary",
+        "displayName": "Enamel Yellow",
+        "canonical": "oklch(83.3% 0.143 92.5)",
+        "tonalRamp": [
+          "oklch(15% 0.143 92.5)",
+          "oklch(25% 0.143 92.5)",
+          "oklch(38% 0.143 92.5)",
+          "oklch(50% 0.143 92.5)",
+          "oklch(62% 0.143 92.5)",
+          "oklch(74% 0.143 92.5)",
+          "oklch(85% 0.143 92.5)",
+          "oklch(95% 0.143 92.5)"
+        ]
+      },
+      "enamel-vermilion": {
+        "role": "secondary",
+        "displayName": "Enamel Vermilion",
+        "canonical": "oklch(66.9% 0.168 38.5)",
+        "tonalRamp": [
+          "oklch(15% 0.160 38.5)",
+          "oklch(25% 0.160 38.5)",
+          "oklch(38% 0.160 38.5)",
+          "oklch(50% 0.160 38.5)",
+          "oklch(62% 0.160 38.5)",
+          "oklch(74% 0.160 38.5)",
+          "oklch(85% 0.160 38.5)",
+          "oklch(95% 0.160 38.5)"
+        ]
+      },
+      "enamel-teal": {
+        "role": "secondary",
+        "displayName": "Enamel Teal",
+        "canonical": "oklch(70.7% 0.107 184.1)",
+        "tonalRamp": [
+          "oklch(15% 0.107 184.1)",
+          "oklch(25% 0.107 184.1)",
+          "oklch(38% 0.107 184.1)",
+          "oklch(50% 0.107 184.1)",
+          "oklch(62% 0.107 184.1)",
+          "oklch(74% 0.107 184.1)",
+          "oklch(85% 0.107 184.1)",
+          "oklch(95% 0.107 184.1)"
+        ]
+      },
+      "enamel-cornflower": {
+        "role": "secondary",
+        "displayName": "Enamel Cornflower",
+        "canonical": "oklch(67.9% 0.143 263.9)",
+        "tonalRamp": [
+          "oklch(15% 0.143 263.9)",
+          "oklch(25% 0.143 263.9)",
+          "oklch(38% 0.143 263.9)",
+          "oklch(50% 0.143 263.9)",
+          "oklch(62% 0.143 263.9)",
+          "oklch(74% 0.143 263.9)",
+          "oklch(85% 0.143 263.9)",
+          "oklch(95% 0.143 263.9)"
+        ]
+      },
+      "enamel-lilac": {
+        "role": "secondary",
+        "displayName": "Enamel Lilac",
+        "canonical": "oklch(69.1% 0.148 298.4)",
+        "tonalRamp": [
+          "oklch(15% 0.148 298.4)",
+          "oklch(25% 0.148 298.4)",
+          "oklch(38% 0.148 298.4)",
+          "oklch(50% 0.148 298.4)",
+          "oklch(62% 0.148 298.4)",
+          "oklch(74% 0.148 298.4)",
+          "oklch(85% 0.148 298.4)",
+          "oklch(95% 0.148 298.4)"
+        ]
+      },
+      "enamel-leaf": {
+        "role": "secondary",
+        "displayName": "Enamel Leaf",
+        "canonical": "oklch(75.5% 0.135 138.7)",
+        "tonalRamp": [
+          "oklch(15% 0.135 138.7)",
+          "oklch(25% 0.135 138.7)",
+          "oklch(38% 0.135 138.7)",
+          "oklch(50% 0.135 138.7)",
+          "oklch(62% 0.135 138.7)",
+          "oklch(74% 0.135 138.7)",
+          "oklch(85% 0.135 138.7)",
+          "oklch(95% 0.135 138.7)"
+        ]
+      },
+      "enamel-rose": {
+        "role": "secondary",
+        "displayName": "Enamel Rose",
+        "canonical": "oklch(71.8% 0.133 351.1)",
+        "tonalRamp": [
+          "oklch(15% 0.133 351.1)",
+          "oklch(25% 0.133 351.1)",
+          "oklch(38% 0.133 351.1)",
+          "oklch(50% 0.133 351.1)",
+          "oklch(62% 0.133 351.1)",
+          "oklch(74% 0.133 351.1)",
+          "oklch(85% 0.133 351.1)",
+          "oklch(95% 0.133 351.1)"
+        ]
+      },
+      "enamel-kraft": {
+        "role": "secondary",
+        "displayName": "Enamel Kraft",
+        "canonical": "oklch(74.8% 0.072 74.1)",
+        "tonalRamp": [
+          "oklch(15% 0.072 74.1)",
+          "oklch(25% 0.072 74.1)",
+          "oklch(38% 0.072 74.1)",
+          "oklch(50% 0.072 74.1)",
+          "oklch(62% 0.072 74.1)",
+          "oklch(74% 0.072 74.1)",
+          "oklch(85% 0.072 74.1)",
+          "oklch(95% 0.072 74.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "First-run welcome heading only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Workspace name on its name plate (17px below a 520px container)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, names and prose; secondary text steps to 12-12.5px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase frame labels: shelf labels, column heads, palette and menu groups, settings sections."
+      },
+      "count": {
+        "displayName": "Count",
+        "purpose": "Tab and saved counts, snapshot times; right-aligned in a ruled column."
+      },
+      "key": {
+        "displayName": "Key",
+        "purpose": "Key caps."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 1px 0 rgb(0 0 0 / 0.25), 0 8px 24px -8px rgb(0 0 0 / 0.55)",
+        "purpose": "Small lift (dark theme); light: 0 1px 0 rgb(30 40 35 / 0.06), 0 8px 20px -10px rgb(30 40 35 / 0.25)."
+      },
+      {
+        "name": "float",
+        "value": "0 2px 4px rgb(0 0 0 / 0.3), 0 24px 64px -12px rgb(0 0 0 / 0.7)",
+        "purpose": "Palette, settings, menus, toasts only (dark); light: 0 2px 4px rgb(30 40 35 / 0.08), 0 24px 60px -16px rgb(30 40 35 / 0.35)."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(5 10 8 / 0.55)",
+        "purpose": "Modal backdrop; no blur."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Long-tail out for 120-240ms UI transitions."
+      },
+      {
+        "name": "step",
+        "value": "steps(2, jump-none)",
+        "purpose": "Workspace switch: header and body slide 10px in two frames over 180ms, body 60ms behind."
+      },
+      {
+        "name": "hover",
+        "value": "100-120ms",
+        "purpose": "Background, border and reveal transitions."
+      },
+      {
+        "name": "palette-drop",
+        "value": "180ms",
+        "purpose": "Palette enters with a 6px drop."
+      },
+      {
+        "name": "toast-rise",
+        "value": "240ms",
+        "purpose": "Toast rises 8px."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "rail",
+        "value": "272px",
+        "purpose": "Fixed rack rail width; app goes single-column in the side panel."
+      },
+      {
+        "name": "host-hide",
+        "value": "380px (container)",
+        "purpose": "Link rows drop the host."
+      },
+      {
+        "name": "compact-head",
+        "value": "520px (container)",
+        "purpose": "Workspace header wraps; primary action full width."
+      },
+      {
+        "name": "two-column",
+        "value": "820px (container)",
+        "purpose": "Open now and Collections side by side."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default compact action on the frame.",
+      "html": "<button class=\"ds-btn\">New window</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:var(--r,6px);border:1px solid var(--rule-hi,#3a4b44);background:var(--cell,#1b2521);color:var(--text,#e9ede7);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms,border-color 120ms,transform 120ms cubic-bezier(0.16,1,0.3,1)}.ds-btn:hover{background:var(--cell-hi,#222e29);border-color:var(--text-3,#8a9891)}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{outline:2px solid var(--plate,#e9c54a);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one enamel-plate action per view (Switch here, Create).",
+      "html": "<button class=\"ds-btn-primary\">Switch here</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:var(--r,6px);border:1px solid var(--plate,#e9c54a);background:var(--plate,#e9c54a);color:var(--plate-ink,#1c1705);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms,transform 120ms cubic-bezier(0.16,1,0.3,1)}.ds-btn-primary:hover{background:var(--plate-hi,#f2d469)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--plate,#e9c54a);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis actions such as the rail's Workspace / Folder buttons.",
+      "html": "<button class=\"ds-btn-ghost\">+ Workspace</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border-radius:var(--r,6px);border:1px solid transparent;background:none;color:var(--text-2,#b0bcb5);font:500 12.5px 'Geist Variable',system-ui,sans-serif;cursor:pointer;transition:background 120ms}.ds-btn-ghost:hover{background:var(--cell-hi,#222e29);color:var(--text,#e9ede7)}.ds-btn-ghost:focus-visible{outline:2px solid var(--plate,#e9c54a);outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text input on frame ground; border turns plate yellow on focus.",
+      "html": "<input class=\"ds-field\" placeholder=\"Name this window, e.g. Client site\">",
+      "css": ".ds-field{height:32px;width:100%;padding:0 10px;border:1px solid var(--rule-hi,#3a4b44);border-radius:var(--r,6px);background:var(--ground,#111815);color:var(--text,#e9ede7);font:13.5px 'Geist Variable',system-ui,sans-serif;caret-color:var(--plate,#e9c54a);outline:none}.ds-field:focus{border-color:var(--plate,#e9c54a)}.ds-field::placeholder{color:var(--text-3,#8a9891)}"
+    },
+    {
+      "name": "Rack",
+      "kind": "nav",
+      "refersTo": "rack-cell",
+      "description": "Shelf label over a ruled block of cubbies; this window's cubby wears the plate; counts in a ruled mono column.",
+      "html": "<div class=\"ds-rack\"><span class=\"ds-shelf\">Work</span><ul class=\"ds-cells\"><li class=\"ds-cell ds-here\"><i class=\"ds-tag\" style=\"--tag:#e9c54a\"></i><span>Vitre - client site</span><b>4</b></li><li class=\"ds-cell\"><i class=\"ds-tag\" style=\"--tag:#e8693f\"></i><span>Internship applications</span><b>2</b></li></ul></div>",
+      "css": ".ds-rack{width:256px;padding:8px;background:var(--rack,#151d1a);font:13.5px 'Geist Variable',system-ui,sans-serif;color:var(--text,#e9ede7)}.ds-shelf{display:inline-block;height:20px;line-height:18px;padding:0 8px;margin-bottom:6px;border:1px solid var(--rule-hi,#3a4b44);border-radius:4px;background:var(--cell,#1b2521);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2,#b0bcb5)}.ds-cells{list-style:none;margin:0;padding:0;border:1px solid var(--rule,#2a3833);border-radius:6px;background:var(--ground,#111815);overflow:hidden}.ds-cell{display:grid;grid-template-columns:8px 1fr 3ch;align-items:center;column-gap:10px;height:38px;padding:0 10px;font-weight:500;cursor:pointer;transition:background 100ms}.ds-cell+.ds-cell{border-top:1px solid var(--rule,#2a3833)}.ds-cell:hover{background:var(--cell,#1b2521)}.ds-cell span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-cell b{font:400 11.5px 'Geist Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums;text-align:right;color:var(--text-3,#8a9891);border-left:1px solid var(--rule,#2a3833);padding-left:10px}.ds-tag{width:8px;height:8px;border-radius:2px;background:var(--tag)}.ds-here,.ds-here:hover{background:var(--plate,#e9c54a);color:var(--plate-ink,#1c1705)}.ds-here .ds-tag{background:var(--plate-ink,#1c1705)}.ds-here b{color:var(--plate-ink,#1c1705)}"
+    },
+    {
+      "name": "Workspace Name Plate",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Workspace name on a plate of its own enamel colour, in plate ink.",
+      "html": "<div class=\"ds-plate\" style=\"--tag:#3fb6a8\"><h1>DSA revision</h1><i></i></div>",
+      "css": ".ds-plate{display:inline-flex;align-items:center;gap:10px;padding:3px 6px 3px 12px;border-radius:4px;background:var(--tag);color:var(--plate-ink,#1c1705)}.ds-plate h1{margin:0;font:640 20px/1.2 'Geist Variable',system-ui,sans-serif;letter-spacing:-.015em}.ds-plate i{width:16px;height:16px;border-radius:3px;border:1.5px solid color-mix(in oklab,var(--plate-ink,#1c1705) 55%,transparent);cursor:pointer}.ds-plate i:hover{background:color-mix(in oklab,var(--plate-ink,#1c1705) 15%,transparent)}"
+    },
+    {
+      "name": "Link Row",
+      "kind": "custom",
+      "refersTo": "link-row",
+      "description": "Tab or saved link: favicon, title, host; actions on hover; plate bar marks the active tab.",
+      "html": "<div class=\"ds-row ds-active\"><i class=\"ds-fav\">g</i><span>gsap.com/docs/v3</span><small>gsap.com</small></div>",
+      "css": ".ds-row{position:relative;display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:6px;font:13.5px 'Geist Variable',system-ui,sans-serif;color:var(--text,#e9ede7);cursor:pointer}.ds-row:hover{background:var(--cell-hi,#222e29)}.ds-row small{color:var(--text-3,#8a9891);font-size:12px}.ds-fav{width:16px;height:16px;border-radius:3px;display:grid;place-items:center;background:var(--cell-press,#283630);font:600 10px 'Geist Mono Variable',monospace;color:var(--text-2,#b0bcb5);font-style:normal}.ds-active span{font-weight:560}.ds-active::after{content:'';position:absolute;left:-9px;top:10px;bottom:10px;width:3px;background:var(--plate,#e9c54a);border-radius:0 2px 2px 0}"
+    },
+    {
+      "name": "Key Cap",
+      "kind": "chip",
+      "refersTo": "key-cap",
+      "description": "Keyboard shortcut cap, mono with a 2px bottom edge.",
+      "html": "<kbd class=\"ds-kbd\">Ctrl</kbd> <kbd class=\"ds-kbd\">K</kbd>",
+      "css": ".ds-kbd{display:inline-block;min-width:18px;text-align:center;padding:2px 5px;font:500 10.5px/1 'Geist Mono Variable',ui-monospace,monospace;color:var(--text-2,#b0bcb5);border:1px solid var(--rule-hi,#3a4b44);border-bottom-width:2px;border-radius:4px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Sorting Rack",
+    "overview": "**Creative North Star: \"The Sorting Rack\"**\n\nYATM is a mail-room sorting frame lacquered dark green. Every project is a labelled cubby; folders are the shelf labels screwed to the frame; the cubby this window holds wears an enamel-yellow plate. The rack is a true grid: names run in one column, tab counts align on a ruled column at the right edge, and 1px rules divide the frame rather than cards floating on a void.\n\nThe register is product, not marketing. The surface is dense, quiet and keyboard-first, built for a dim room and many visits a day. It has two colour voices only: the green-grey neutrals of the frame and the enamel colours of the label plates (one yellow for \"here\" and the primary action, eight enamels as per-workspace tags). There is no glass, no gradient, no wallpaper and no grain. Motion is stepped rather than floated: switching workspace lands in two frames, like a drawer clicking into a stop.\n\nDark is the default theme. Light (\"paper\") is an opt-in theme that keeps the same roles and the same enamel plate.",
+    "keyCharacteristics": [
+      "Ruled grid rack with a right-aligned mono count column.",
+      "One enamel-yellow plate marks this window's cubby and the single primary action.",
+      "Per-workspace enamel tag colours, carried onto the workspace name plate.",
+      "1px rules and tonal steps for structure; shadows only on floating layers.",
+      "Geist for UI, Geist Mono for counts, keys and timestamps.",
+      "Stepped, short motion; nothing bounces or floats."
+    ],
+    "rules": [
+      {
+        "name": "The One Plate Rule",
+        "body": "Enamel yellow means \"here\" or \"do this\". One cubby and at most one primary button carry it at a time; never use it as decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Enamel-Is-Identity Rule",
+        "body": "Workspace colour comes only from the eight enamels and only marks that workspace (tag, swatch, name plate). New colours are not invented per surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Counted-In-Mono Rule",
+        "body": "Any number the user scans (counts, times, shortcuts) is set in Geist Mono with tabular figures, right-aligned where it sits in a column.",
+        "section": "typography"
+      },
+      {
+        "name": "The True Grid Rule",
+        "body": "In the rack, every cubby uses the same columns (tag, name, favicon slips, count), and the count column is separated by a vertical 1px rule. A new rack element joins those columns rather than adding its own.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Frame Rule",
+        "body": "Nothing attached to the rack casts a shadow. If it does not float over the frame, it is separated by a rule or a tone, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do mark this window's cubby and the one primary action with the Enamel Plate, and set text on it in Plate Ink.",
+      "Do align counts on a right-hand mono column separated by a 1px rule.",
+      "Do separate attached content with 1px rules and tonal steps; reserve the Float shadow for palette, dialogs, menus and toasts.",
+      "Do use stepped motion for state changes such as switching workspace, and keep transitions within 120-240ms.",
+      "Do keep search at the top of the rail, in the same place on the dashboard and the side panel.",
+      "Do ship both themes from the same roles: dark by default, light on request."
+    ],
+    "donts": [
+      "Don't use glass, backdrop blur, gradients, wallpaper or grain.",
+      "Don't use the plate yellow decoratively or on more than one cubby at a time.",
+      "Don't invent workspace colours outside the eight enamels.",
+      "Don't put shadows on rack cells, rows or the rail.",
+      "Don't float or bounce on switch; the switch is a two-step slide.",
+      "Don't use white text on enamel colours; Plate Ink only."
+    ]
+  }
+}
